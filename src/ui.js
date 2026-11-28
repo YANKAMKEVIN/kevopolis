@@ -8,6 +8,7 @@ import { floatText, fx } from './render/frame.js';
 import { icon } from './render/icons.js';
 import { $, btn, esc } from './util.js';
 import { ac, chime, sfx } from './audio.js';
+import { tutoEvent, endTuto } from './tuto.js';
 
 /** Les trois cartes de la main. */
 export const cards = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.card')]);
@@ -53,9 +54,10 @@ Object.assign(hooks, {
     sfx(d);
     for (const k of fresh) { toast('Vœu réalisé : ' + goal(k).txt + ' · +5'); chime(); }
     renderGoals(); renderHand(); updateHud(); etat.hover = -1;
+    tutoEvent('pose');
   },
   rerolled() { sfx(0); renderHand(); updateHud(); },
   changed() { renderGoals(); renderHand(); updateHud(); },
   // si une autre partie est lancée pendant la nuit qui tombe, l'écran de fin de l'ancienne ne s'affiche pas
-  ended() { renderHand(); const r = etat.rev; setTimeout(() => { if (etat.rev === r) endHook.show(); }, 2600); },
+  ended() { renderHand(); endTuto(); const r = etat.rev; setTimeout(() => { if (etat.rev === r) endHook.show(); }, 2600); },
 });

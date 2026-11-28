@@ -9,6 +9,8 @@
     {"fichier": "carte_boutique", "taille": "512x512", "detourer": true, "prompt": "Une petite boutique en isométrique : façade jaune pâle, auvent rayé, vitrine avec quelques fruits, une lanterne."},
     {"fichier": "carte_atelier", "taille": "512x512", "detourer": true, "prompt": "Un petit atelier en isométrique : bâtiment en brique grise et bois, toit en dents de scie, cheminée qui fume, caisses devant."},
     {"fichier": "carte_place", "taille": "512x512", "detourer": true, "prompt": "Une petite place pavée en isométrique : fontaine ronde au centre, deux lampadaires, quelques pavés clairs."},
-    {"fichier": "carte_phare", "taille": "512x512", "detourer": true, "prompt": "Un petit phare en isométrique : tour blanche à bandes rouges, lanterne qui brille, sur un rocher au bord de l'eau avec une petite vague."}
+    {"fichier": "carte_phare", "taille": "512x512", "detourer": true, "prompt": "Un petit phare en isométrique : tour blanche à bandes rouges, lanterne qui brille, sur un rocher au bord de l'eau avec une petite vague."},
+    {"fichier": "archipel", "taille": "1920x1080", "detourer": false,
+     "prompt": "Un archipel de douze petites îles aux formes variées (ronde, atoll avec lagon, croissant, îles jumelles, presqu'île, trois îlots) dans un grand lagon turquoise, vu de haut en isométrique douce, à l'heure bleue : le ciel passe du pêche au bleu nuit, quelques villages miniatures aux toits terracotta s'allument, un phare blanc et rouge. Garder le centre calme et assez sombre pour poser un panneau clair par-dessus. (Remplace art/archipel.webp, aujourd'hui tiré du tableau d'ouverture par tools/art/archipel.py.)"}
   ]
 }

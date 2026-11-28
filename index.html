@@ -34,6 +34,15 @@
 
 <div class="toast" id="toast"></div>
 
+<section class="tuto hide" id="tuto" role="dialog" aria-modal="false" aria-labelledby="tutoTitre" aria-describedby="tutoTxt">
+  <div class="tuto-tete"><span class="tuto-n" id="tutoCount">1 / 4</span><h3 id="tutoTitre">Tutoriel</h3></div>
+  <p id="tutoTxt" aria-live="polite"></p>
+  <div class="tuto-btns">
+    <button class="ib" id="tutoSkip" aria-label="Passer le tutoriel (Échap)">Passer</button>
+    <button class="ib on" id="tutoNext">Suivant</button>
+  </div>
+</section>
+
 <div class="hand" id="hand">
   <button class="card" data-k="0"></button>
   <button class="card" data-k="1"></button>
@@ -57,7 +66,7 @@
       <button class="btn alt" id="playArchipel">L'archipel</button>
       <button class="btn alt" id="playRandom">Île au hasard</button>
     </div>
-    <p class="muted ver" id="ver"></p>
+    <p class="muted ver"><span id="ver"></span> · <button class="lien" id="tutoAgain">Revoir le tutoriel</button></p>
   </div>
 </div>
 
@@ -92,6 +101,7 @@
       <button class="btn" id="again">Rejouer cette île</button>
       <button class="btn alt hide" id="toArchi">L'archipel</button>
       <button class="btn alt" id="newIsland">Nouvelle île</button>
+      <button class="btn alt" id="shareImg">Partager l'image</button>
       <button class="btn alt" id="copy">Copier mon score</button>
     </div>
   </div>

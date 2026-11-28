@@ -6,8 +6,8 @@ import { memStore } from './helpers.mjs';
 
 const v1 = { version: 1, muted: true, best: { 'jour-2026-11-26': 57, 'jour-2026-11-27': 61, 'ile-ab12c': 48, 'jour-pas-une-date': 3 } };
 
-test('version actuelle : 2, une étape de migration par version antérieure', () => {
-  assert.equal(SAVE_VERSION, 2);
+test('version actuelle : 3, une étape de migration par version antérieure', () => {
+  assert.equal(SAVE_VERSION, 3);
   for (let v = 1; v < SAVE_VERSION; v++) assert.equal(typeof MIGRATIONS[v], 'function');
 });
 
@@ -23,7 +23,7 @@ test('v1 → v2 : records gardés, jours retrouvés dans les records de l\'île 
 test('chargement d\'une v1 : réécrite en v2, l\'original gardé à côté', () => {
   const text = JSON.stringify(v1), st = memStore({ [KEY]: text });
   const d = load(st);
-  assert.equal(d.version, 2);
+  assert.equal(d.version, SAVE_VERSION);
   assert.deepEqual(JSON.parse(st.getItem(KEY)), d);
   assert.equal(st.getItem(KEY + '.v1'), text);
   assert.deepEqual(load(st), d, 'deuxième chargement identique');

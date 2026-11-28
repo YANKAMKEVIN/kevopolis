@@ -2,14 +2,19 @@
 // accueil -> île du jour -> 18 bâtiments posés (choix de la carte puis clic sur la case), une nouvelle main,
 // un coup annulé -> minuit -> écran de fin (bilan, vœux, semaine) -> record sauvegardé -> rechargement -> record retrouvé ->
 // son coupé retenu -> archipel (12 îles, une partie, île suivante) -> onglet caché (boucle arrêtée) ->
-// ancien format repris -> sauvegarde abîmée mise de côté. Puis l'archipel et une partie au doigt sur iPhone SE.
+// ancien format repris -> sauvegarde abîmée mise de côté ; tutoriel ouvert à la première partie, image du score téléchargée.
+// Puis le tutoriel au clavier seul, et sur iPhone SE : tutoriel passé au doigt, archipel, partie au doigt, partage natif de l'image.
 // Lancer : npm run partie
 import { chromium, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import { createServer, connect } from 'node:net';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 
-const PORT = await new Promise(res => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
+// port libre tiré entre 5200 et 5999 (machine partagée : on évite les ports par défaut des autres jeux)
+const free = p => new Promise(res => { const s = createServer().once('error', () => res(false)).listen(p, '127.0.0.1', () => s.close(() => res(true))); });
+let PORT = 0;
+for (let k = 0; k < 50 && !PORT; k++) { const p = 5200 + Math.floor(Math.random() * 800); if (await free(p)) PORT = p; }
+if (!PORT) throw new Error('aucun port libre entre 5200 et 5999');
 const URL = `http://127.0.0.1:${PORT}/index.html`;
 const OUT = process.env.SMOKE_SHOTS || 'test-results';
 const KEY = 'kevopolis.sauvegarde';
@@ -44,6 +49,62 @@ async function play(page, touch) {
   return { coups, ratés };
 }
 
+/** Taille d'un PNG lue dans son en-tête IHDR. @param {Buffer} b */
+const pngSize = b => b.length > 24 && b.readUInt32BE(0) === 0x89504e47 ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null;
+
+/** Écran de fin sur ordinateur : « Partager l'image » télécharge la carte PNG 1080×1350 (pas de Web Share). */
+async function partageTelechargement(page) {
+  const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 8000 }), page.click('#shareImg')]);
+  const path = `${OUT}/partage.png`; await dl.saveAs(path);
+  const buf = readFileSync(path), sz = pngSize(buf);
+  check(/^kevopolis-ile-du-.+-\d+\.png$/.test(dl.suggestedFilename()) && sz?.[0] === 1080 && sz?.[1] === 1350 && buf.length > 50000,
+    `partage : image PNG 1080×1350 téléchargée (${dl.suggestedFilename()}, ${(buf.length / 1024).toFixed(0)} Ko)`);
+  await page.waitForFunction(() => document.getElementById('toast').textContent === 'Image enregistrée', null, { timeout: 3000 }).then(() => check(true, 'partage : message « Image enregistrée »'), () => check(false, 'partage : message « Image enregistrée »'));
+  // la ville est bien sur la carte : la zone centrale n'est pas d'une seule couleur
+  const varie = await page.evaluate(async src => {
+    const im = new Image(); im.src = src; await im.decode();
+    const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const d = x.getImageData(140, 380, 800, 560).data, seen = new Set();
+    for (let i = 0; i < d.length; i += 4 * 97) seen.add((d[i] >> 4) + ',' + (d[i + 1] >> 4) + ',' + (d[i + 2] >> 4));
+    return seen.size;
+  }, 'data:image/png;base64,' + buf.toString('base64'));
+  check(varie > 40, `partage : la ville la nuit est dessinée sur la carte (${varie} teintes)`);
+}
+
+/** Tutoriel joué au clavier seul, puis « Revoir le tutoriel » et Échap. */
+async function tutorielClavier(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const errs = []; page.on('pageerror', e => errs.push(String(e)));
+  await page.goto(URL);
+  await page.focus('#playDaily'); await page.keyboard.press('Enter'); await sleep(300);
+  const step = () => page.getAttribute('#tuto', 'data-step');
+  check(await page.locator('#tuto').isVisible() && await page.locator('#tutoCount').innerText() === '1 / 4' && await page.evaluate(() => document.activeElement?.id) === 'tutoNext',
+    'tutoriel (clavier) : ouvert à l\'étape 1, focus sur « Suivant »');
+  check(await page.locator('#hand.tuto-cible').count() === 1, 'tutoriel : la main de cartes est mise en avant');
+  check(await page.getAttribute('#tuto', 'role') === 'dialog' && await page.getAttribute('#tutoTxt', 'aria-live') === 'polite', 'tutoriel : annoncé aux lecteurs d\'écran (dialogue, texte en direct)');
+  await page.keyboard.press('2');
+  check(await step() === 'poser' && await page.evaluate(() => __kevo.hand[1] !== null), 'tutoriel : la touche 2 choisit une carte et passe à « Construire »');
+  // pose au clavier impossible (le plateau se joue au pointeur) : un clic sur la meilleure case
+  const mv = await page.evaluate(() => { const k = __kevo, G = k.G, N = 7; const i = G.cells.findIndex(c => c.land && !c.type); const x = i % N, y = (i / N) | 0; const { OX, OY, TW, TH } = k.geo; return { mx: OX + (x - y) * TW / 2, my: OY + (x + y + 1) * TH / 2 }; });
+  await page.mouse.click(mv.mx, mv.my); await sleep(200);
+  check(await step() === 'heure' && await page.evaluate(() => __kevo.hour) === 7 && await page.locator('.clock.tuto-cible').count() === 1, 'tutoriel : poser un bâtiment passe à « Une heure passe », l\'horloge est montrée');
+  await page.focus('#tutoNext'); await page.keyboard.press('Enter');
+  check(await step() === 'voeux' && await page.locator('#tutoNext').innerText() === 'C\'est parti' && await page.locator('#goals.tuto-cible').count() === 1, 'tutoriel : Entrée passe aux vœux, bouton « C\'est parti »');
+  await page.keyboard.press('Enter');
+  check(!(await page.locator('#tuto').isVisible()) && await page.locator('.tuto-cible').count() === 0, 'tutoriel : fini, bulle fermée');
+  check((await page.evaluate(k => JSON.parse(localStorage.getItem(k)).tuto, KEY)) === true, 'tutoriel : retenu dans la sauvegarde');
+  await page.reload(); await page.click('#playDaily'); await sleep(300);
+  check(!(await page.locator('#tuto').isVisible()), 'tutoriel : ne revient pas à la partie suivante');
+  await page.click('#help');
+  check(await page.locator('#tutoAgain').isVisible(), 'accueil : bouton « Revoir le tutoriel »');
+  await page.click('#tutoAgain'); await sleep(300);
+  check(await page.locator('#tuto').isVisible() && await step() === 'main' && await page.locator('#intro').evaluate(e => e.classList.contains('hide')), 'revoir le tutoriel : relancé sur la partie en cours');
+  await page.keyboard.press('Escape');
+  check(!(await page.locator('#tuto').isVisible()), 'tutoriel : Échap le passe');
+  check(errs.length === 0, 'tutoriel : aucune erreur');
+  await page.context().close();
+}
+
 const browser = await chromium.launch();
 try {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
@@ -53,12 +114,14 @@ try {
   const save = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
 
   await page.goto(URL);
+  if (await page.title() !== 'Kevopolis') throw new Error(`la page servie n'est pas Kevopolis (« ${await page.title()} »)`);
   check(/^v\d+\.\d+\.\d+$/.test(await page.locator('#ver').innerText()), 'numéro de version sur l\'accueil');
   await page.waitForFunction(() => __kevo.art !== undefined, null, { timeout: 10000 });
-  check(await page.evaluate(() => __kevo.art) === 7, 'les 7 visuels peints sont chargés (titre, 6 cartes)');
+  check(await page.evaluate(() => __kevo.art) === 9, 'les 9 visuels peints sont chargés (titre, 6 cartes, fond et motifs de l\'archipel)');
   check((await page.locator('#intro').evaluate(e => getComputedStyle(e).backgroundImage)).includes('titre.webp'), 'tableau peint sous l\'accueil');
   await page.click('#playDaily');
   const seed = await page.evaluate(() => __kevo.G.seedStr);
+  check(await page.locator('#tuto').isVisible() && await page.getAttribute('#tuto', 'data-step') === 'main', 'première partie : le tutoriel s\'ouvre (on le laisse ouvert et on joue)');
   check(/^jour-\d{4}-\d{2}-\d{2}$/.test(seed), `île du jour (${seed})`);
 
   // une nouvelle main, puis un coup annulé
@@ -79,7 +142,9 @@ try {
   check(await page.locator('#endWeek span').count() === 7 && await page.locator('#endWeek').isVisible(), 'écran de fin : la semaine de l\'île du jour');
   check(/\d+ habitant|trois étoiles/i.test(await page.locator('#endNext').innerText()), 'écran de fin : ce qui manque pour l\'étoile suivante');
   let d = await save();
-  check(d?.version === 2 && d.best?.[seed] === score && d.days?.[seed.slice(5)] === score, 'record de l\'île et jour joué sauvegardés, version 2');
+  check(d?.version === 3 && d.best?.[seed] === score && d.days?.[seed.slice(5)] === score, 'record de l\'île et jour joué sauvegardés, version 3');
+  check(d?.tuto === true && !(await page.locator('#tuto').isVisible()), 'partie finie le tutoriel ouvert : il se ferme et est retenu comme vu');
+  await partageTelechargement(page);
 
   await page.click('#again');
   await page.click('#snd');
@@ -97,6 +162,13 @@ try {
   check(await page.locator('#isles .isle').count() === 12, 'archipel : douze îles');
   check(await page.locator('#isles .isle:not(:disabled)').count() === 2, 'archipel : deux îles ouvertes au départ');
   await page.screenshot({ path: `${OUT}/partie-4-archipel.png` });
+  check((await page.locator('#archi').evaluate(e => getComputedStyle(e).backgroundImage)).includes('archipel.webp'), 'archipel : fond peint à l\'heure bleue');
+  const eau = await page.locator('.isle[data-id=aube] canvas').evaluate(c => {
+    const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && d[i + 2] > d[i] + 30 && d[i + 1] > d[i] + 30) n++;
+    return n / (d.length / 4);
+  });
+  check(eau > .02, `archipel : miniature posée sur un lagon peint (${(eau * 100).toFixed(0)} % de mer)`);
   await page.click('.isle[data-id=aube]');
   check(await page.evaluate(() => __kevo.spec.level) === 'aube' && await page.locator('#islandName').innerText() === 'Île de l\'Aube', 'archipel : Île de l\'Aube lancée');
   const ra = await play(page, false);
@@ -128,7 +200,18 @@ try {
   check(errors.length === 0, `aucune erreur console${errors.length ? ' : ' + errors.slice(0, 3).join(' | ') : ''}`);
   await page.close();
 
+  await tutorielClavier(browser);
+
   const ctx = await browser.newContext({ ...devices['iPhone SE'] });
+  // téléphone qui sait partager un fichier (Web Share API) : on retient ce qui est partagé
+  await ctx.addInitScript(() => {
+    window.__partages = [];
+    navigator.canShare = d => !!(d && d.files && d.files.length && d.files.every(f => f.type === 'image/png'));
+    navigator.share = async d => {
+      if (window.__annuler) throw new DOMException('annulé', 'AbortError');
+      const f = d.files[0]; window.__partages.push({ name: f.name, type: f.type, size: f.size, text: d.text, sig: [...new Uint8Array(await f.slice(0, 8).arrayBuffer())] });
+    };
+  });
   const ph = await ctx.newPage(); const perr = []; ph.on('pageerror', e => perr.push(String(e)));
   await ph.goto(URL);
   await ph.tap('#playArchipel'); await sleep(700);
@@ -138,10 +221,24 @@ try {
   await ph.screenshot({ path: `${OUT}/partie-6-iphone-archipel.png` });
   await ph.tap('#archiBack'); await sleep(700);
   await ph.tap('#playRandom');
+  const tb = await ph.locator('#tuto').boundingBox(), hb = await ph.locator('#hand .card').first().boundingBox();
+  check(await ph.locator('#tuto').isVisible() && tb.y >= 0 && tb.x >= 0 && tb.x + tb.width <= 321 && tb.y + tb.height < hb.y,
+    'iPhone SE : bulle du tutoriel à l\'écran, au-dessus des cartes');
+  await ph.tap('#tutoSkip');
+  check(!(await ph.locator('#tuto').isVisible()) && (await ph.evaluate(k => JSON.parse(localStorage.getItem(k)).tuto, KEY)) === true, 'iPhone SE : « Passer » au doigt ferme le tutoriel pour de bon');
   const m = await play(ph, true);
   await ph.waitForSelector('#end:not(.hide)', { timeout: 6000 }).catch(() => {});
   await ph.screenshot({ path: `${OUT}/partie-3-iphone-se.png` });
   check(m.coups === 18 && await ph.locator('#end:not(.hide)').count() === 1, `iPhone SE au doigt : partie complète (${m.coups} bâtiments)`);
+  await ph.tap('#shareImg'); await sleep(800);
+  const sh = await ph.evaluate(() => window.__partages);
+  check(sh.length === 1 && sh[0].type === 'image/png' && sh[0].sig.join() === '137,80,78,71,13,10,26,10' && sh[0].size > 20000 && /^kevopolis-ile-.+-\d+\.png$/.test(sh[0].name) && /habitants/.test(sh[0].text),
+    `iPhone SE : « Partager l'image » ouvre le partage du téléphone avec un PNG (${sh[0]?.name}, ${sh[0]?.size} octets)`);
+  check((await ph.locator('#toast').innerText()) === 'Image partagée', 'iPhone SE : message « Image partagée »');
+  await ph.evaluate(() => { window.__annuler = true; });
+  let dlAnnule = false; ph.once('download', () => { dlAnnule = true; });
+  await ph.tap('#shareImg'); await sleep(800);
+  check(!dlAnnule && (await ph.evaluate(() => window.__partages.length)) === 1, 'iPhone SE : partage annulé, rien n\'est téléchargé');
   check(perr.length === 0, 'iPhone SE : aucune erreur');
 } finally { await browser.close(); server.kill(); }
 console.log(fails.length ? `\n${fails.length} échec(s).` : '\nPartie complète réussie.');

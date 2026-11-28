@@ -12,6 +12,7 @@ import { endHook, toast } from './ui.js';
 import { openArchipel, start, levelSpec, renderDailyInfo } from './menu.js';
 import { $, btn, esc } from './util.js';
 import { chord } from './audio.js';
+import { shareImage } from './share.js';
 
 const MSG = ['Une ville encore timide', 'Une jolie ville', 'Une ville rayonnante', 'Une ville légendaire'];
 const WD = new Intl.DateTimeFormat('fr-FR', { weekday: 'narrow' });
@@ -62,6 +63,11 @@ export function showEnd() {
   btn('copy').onclick = () => {
     const txt = shareText(etat.label, s, st);
     if (navigator.clipboard) navigator.clipboard.writeText(txt).then(() => toast('Score copié'), () => toast(txt)); else toast(txt);
+  };
+  btn('shareImg').onclick = () => {
+    shareImage(shareText(etat.label, s, st)).then(
+      how => { if (how !== 'annule') toast(how === 'share' ? 'Image partagée' : 'Image enregistrée'); },
+      () => toast('Image impossible à créer'));
   };
 }
 btn('toArchi').onclick = () => openArchipel('end');

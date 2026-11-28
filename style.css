@@ -123,5 +123,26 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
  .ov .panel .btns .btn{height:42px;font-size:14px;padding:0 10px;flex:1 1 40%}
  .break{gap:2px 10px}.break li{font-size:13px}
 }
-#archi{background:linear-gradient(rgba(11,16,41,.15),rgba(11,16,41,.45)),url(art/titre.webp) center/cover no-repeat}
-@media(prefers-reduced-motion:reduce){.card,.toast,.ov,.isle,.bar>i{transition:none}}
+/* l'archipel : le tableau d'ouverture à l'heure bleue (tools/art/archipel.py) */
+#archi{background:linear-gradient(rgba(11,16,41,.1),rgba(11,16,41,.4)),url(art/archipel.webp) center/cover no-repeat,#1b2a5a}
+.isle canvas{filter:drop-shadow(0 3px 4px rgba(20,40,80,.18))}
+/* lien discret (revoir le tutoriel) */
+.lien{appearance:none;border:0;background:none;padding:6px 2px;font:inherit;color:#8a4a2f;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.lien:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
+/* tutoriel : bulle non bloquante au-dessus de la main, zone montrée qui pulse */
+.tuto{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));z-index:4;background:rgba(255,253,248,.97);border-radius:18px;padding:12px 14px 10px;box-shadow:0 0 0 1px rgba(255,138,92,.5),0 18px 50px rgba(5,8,30,.35);transition:opacity .3s}
+.tuto.hide{opacity:0;pointer-events:none;visibility:hidden}
+.tuto-tete{display:flex;align-items:baseline;gap:8px}
+.tuto h3{margin:0;font-size:16px;font-weight:600}
+.tuto-n{font-size:12px;font-weight:600;color:#fff;background:var(--coral);border-radius:8px;padding:1px 7px;font-variant-numeric:tabular-nums}
+.tuto p{margin:6px 0 8px;font-size:14px;line-height:1.35}
+.tuto-btns{display:flex;justify-content:flex-end;gap:8px}
+.tuto-btns .ib{height:40px;min-width:88px;font-size:14px}
+.ib.on{background:var(--ink);color:#fff}.ib.on:hover{background:#2c3550}
+.tuto-cible{animation:tutoPulse 1.6s ease-in-out infinite;border-radius:18px}
+canvas.tuto-cible{animation:none}
+@keyframes tutoPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,138,92,.0)}50%{box-shadow:0 0 0 4px rgba(255,138,92,.85)}}
+/* téléphone : en haut (sur le HUD) pendant qu'on choisit et qu'on pose, en bas (sur la main) quand on montre le HUD */
+@media(max-width:700px){.tuto{top:8px;padding:10px 12px 8px}.tuto p{font-size:13px;margin:4px 0 6px}.tuto-btns .ib{height:38px}
+ .tuto[data-step=heure],.tuto[data-step=voeux]{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){.card,.toast,.ov,.isle,.bar>i,.tuto{transition:none}.tuto-cible{animation:none;box-shadow:0 0 0 3px rgba(255,138,92,.85)}}
