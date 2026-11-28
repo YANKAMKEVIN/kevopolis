@@ -10,6 +10,7 @@ import { save, persist } from './save.js';
 import { icon, thumb } from './render/icons.js';
 import { $, btn, esc } from './util.js';
 import { ac, note } from './audio.js';
+import { showTuto, endTuto } from './tuto.js';
 
 /** @typedef {import('./types.js').GameSpec} GameSpec */
 
@@ -26,7 +27,7 @@ export function levelSpec(id) { const lv = /** @type {import('./archipel.js').Le
 
 const hideAll = () => { for (const id of ['intro', 'end', 'archi']) $(id).classList.add('hide'); };
 /** Lance une partie et ferme les panneaux. @param {GameSpec} spec */
-export function start(spec) { etat.mode = null; newGame(spec); hideAll(); }
+export function start(spec) { etat.mode = null; newGame(spec); hideAll(); if (save.tuto) endTuto(); else showTuto(); }
 
 /** Ligne de l'accueil sur l'île du jour : forme, série en cours. */
 function renderDailyInfo() {
@@ -72,6 +73,11 @@ btn('playDaily').onclick = () => { ac(); if (etat.mode === 'help' && etat.G) { $
 btn('playRandom').onclick = () => { ac(); start(randomSpec()); };
 btn('playArchipel').onclick = () => { ac(); openArchipel('intro'); };
 btn('archiBack').onclick = () => { $('archi').classList.add('hide'); $(archiFrom).classList.remove('hide'); };
+// revoir le tutoriel : sur la partie en cours si l'accueil a été rouvert, sinon sur l'île du jour
+btn('tutoAgain').onclick = () => {
+  ac(); save.tuto = false;
+  if (etat.mode === 'help' && etat.G && !etat.over) { $('intro').classList.add('hide'); etat.mode = null; showTuto(); } else start(dailySpec());
+};
 btn('newIsland').onclick = () => start(randomSpec());
 btn('again').onclick = () => start(etat.spec);
 export { renderDailyInfo };
