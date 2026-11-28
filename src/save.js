@@ -8,23 +8,25 @@
  * repris une fois puis effacé.
  *
  * Historique : v1 { version, muted, best } ; v2 ajoute days (score de l'île du jour par date)
- * et games (parties terminées). La v1 → v2 retrouve les jours dans les records « jour-AAAA-MM-JJ ». */
+ * et games (parties terminées). La v1 → v2 retrouve les jours dans les records « jour-AAAA-MM-JJ ».
+ * v3 ajoute tuto (tutoriel de première partie vu ou passé) : un joueur qui a déjà fini une partie ne le revoit pas. */
 
 export const KEY = 'kevopolis.sauvegarde';
 export const LEGACY_MUTE = 'kevo-mute';
 export const LEGACY_BEST = 'kevo-best-';
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 /** Au-delà, on oublie les records des îles au hasard les plus faibles (l'île du jour change chaque jour). */
 export const MAX_ILES = 400;
 /** Au-delà, on oublie les jours les plus anciens. */
 export const MAX_DAYS = 120;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** best : nom de l'île (graine) -> meilleur nombre d'habitants ; days : AAAA-MM-JJ -> meilleur score de l'île du jour.
- * @typedef {{version:number,muted:boolean,best:Record<string,number>,days:Record<string,number>,games:number}} SaveData */
+/** best : nom de l'île (graine) -> meilleur nombre d'habitants ; days : AAAA-MM-JJ -> meilleur score de l'île du jour ;
+ * tuto : tutoriel de première partie déjà vu ou passé.
+ * @typedef {{version:number,muted:boolean,best:Record<string,number>,days:Record<string,number>,games:number,tuto:boolean}} SaveData */
 
 /** @returns {SaveData} */
-export function defaults() { return { version: SAVE_VERSION, muted: false, best: {}, days: {}, games: 0 }; }
+export function defaults() { return { version: SAVE_VERSION, muted: false, best: {}, days: {}, games: 0, tuto: false }; }
 
 /** @param {unknown} v @returns {v is number} */
 const okScore = v => Number.isInteger(v) && /** @type {number} */ (v) >= 0 && /** @type {number} */ (v) <= 10000;
@@ -44,6 +46,8 @@ export const MIGRATIONS = {
     }
     return { ...d, version: 2, days, games: 0 };
   },
+  // v2 → v3 : quelqu'un qui a déjà joué (une partie finie ou un record) connaît le jeu
+  2: d => ({ ...d, version: 3, tuto: (Number.isInteger(d.games) && d.games > 0) || (isObj(d.best) && Object.keys(d.best).length > 0) }),
 };
 
 /** Amène une sauvegarde d'une version antérieure à SAVE_VERSION ; null si inconnue ou trop récente.
@@ -64,7 +68,7 @@ export function migrate(d) {
 
 /** @param {any} d @returns {d is SaveData} */
 export function isValid(d) {
-  if (!isObj(d) || d.version !== SAVE_VERSION || typeof d.muted !== 'boolean') return false;
+  if (!isObj(d) || d.version !== SAVE_VERSION || typeof d.muted !== 'boolean' || typeof d.tuto !== 'boolean') return false;
   if (!isObj(d.best) || !isObj(d.days) || !okScore(d.games)) return false;
   return Object.entries(d.best).every(([k, v]) => okIsland(k) && okScore(v))
     && Object.entries(d.days).every(([k, v]) => DAY_RE.test(k) && okScore(v));
@@ -96,7 +100,7 @@ export function fromLegacy(entries) {
     if (k === LEGACY_MUTE) d.muted = v === '1';
     else if (k.startsWith(LEGACY_BEST)) { const isl = k.slice(LEGACY_BEST.length), n = Number(v); if (okIsland(isl) && okScore(n)) d.best[isl] = n; }
   }
-  return MIGRATIONS[1]({ ...d, version: 1 });
+  return migrate({ ...d, version: 1 });
 }
 
 /** Lit la sauvegarde ; reprend l'ancien format ; repart des valeurs par défaut si elle manque ou est abîmée.
