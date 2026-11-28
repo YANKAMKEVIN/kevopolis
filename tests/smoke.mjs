@@ -9,7 +9,11 @@ import { createServer } from 'node:net';
 import cfg from './smoke.config.mjs';
 
 // port libre choisi par le système (plusieurs jeux peuvent tourner en même temps)
-const PORT = await new Promise(res => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
+// port libre tiré entre 5200 et 5999 (machine partagée : on évite les ports par défaut des autres jeux)
+const free = p => new Promise(res => { const s = createServer().once('error', () => res(false)).listen(p, '127.0.0.1', () => s.close(() => res(true))); });
+let PORT = 0;
+for (let k = 0; k < 50 && !PORT; k++) { const p = 5200 + Math.floor(Math.random() * 800); if (await free(p)) PORT = p; }
+if (!PORT) throw new Error('aucun port libre entre 5200 et 5999');
 const BASE = `http://127.0.0.1:${PORT}/${cfg.page || 'index.html'}`;
 const SHOTS = process.env.SMOKE_SHOTS || 'test-results';
 const PLAY_MS = Number(process.env.SMOKE_PLAY_MS || cfg.playMs || 20000);
@@ -111,6 +115,7 @@ try {
     page.on('requestfailed', r => { if (r.url().startsWith(`http://127.0.0.1:${PORT}`) && !ignored(r.url())) errors.push(`requête échouée ${r.url()}`); });
     page.on('response', r => { if (r.status() >= 400 && !ignored(r.url())) errors.push(`HTTP ${r.status()} ${r.url()}`); });
     await page.goto(BASE, { waitUntil: 'load' });
+    if (await page.title() !== 'Kevopolis') throw new Error(`la page servie n'est pas Kevopolis (« ${await page.title()} »)`);
     await sleep(1500);
     await checkButtons(page, prof.name, 'accueil');
     await page.screenshot({ path: `${SHOTS}/${prof.name}-1-accueil.png` });

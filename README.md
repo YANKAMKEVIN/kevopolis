@@ -36,11 +36,15 @@ Seules les cases qui se touchent par un côté sont voisines. Les bois déjà pr
 - Annuler un coup, changer sa main (coûte une heure, deux fois par partie).
 - Score sur trois étoiles (40, 54, 66 pour les îles classiques) et record gardé par île.
 - Écran de fin : barre des étoiles, habitants par bâtiment, vœux, meilleur coup, record, semaine de l'île du jour, île suivante.
+- **Tutoriel de première partie** : quatre bulles courtes (la main, construire, l'heure, les vœux) qui avancent
+  quand on joue ; « Passer » ou Échap à tout moment, au clavier comme au doigt. « Revoir le tutoriel » sur l'accueil.
+- **Partager l'image** : une carte 1080×1350 avec la ville qui brille à minuit, le score et les étoiles ; le partage
+  du téléphone s'ouvre s'il sait envoyer un fichier, sinon le PNG est téléchargé. « Copier mon score » reste là.
 - Sons doux, que l'on peut couper.
 
 ## Raccourcis clavier
 
-`1` `2` `3` pour choisir une carte, `R` pour une nouvelle main, `Z` pour annuler.
+`1` `2` `3` pour choisir une carte, `R` pour une nouvelle main, `Z` pour annuler, `Échap` pour passer le tutoriel.
 
 ## Lancer le jeu
 
@@ -54,7 +58,7 @@ npm start          # puis ouvrir http://localhost:8000
 
 ## Technique
 
-Version 1.2.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
+Version 1.3.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
 Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` + JSDoc, `noImplicitAny`,
 `noUnusedParameters`…, `npm run types`) ; les types partagés sont dans `src/types.js`.
 
@@ -66,6 +70,8 @@ Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` +
 | `src/daily.js` | Île du jour : date locale, forme du jour, série, semaine. Sans DOM. |
 | `src/game.js` | Déroulé d'une partie : poser, nouvelle main, annuler, minuit, meilleur coup. Sans DOM. |
 | `src/stats.js` | Bilan de l'écran de fin. Sans DOM. |
+| `src/tutosteps.js`, `src/tuto.js` | Étapes du tutoriel (sans DOM) et sa bulle. |
+| `src/sharecard.js`, `src/share.js` | Carte de partage : cadrage, dessin, nom de fichier, partage ou téléchargement (sans DOM), puis branchement sur l'écran. |
 | `src/save.js` | Sauvegarde versionnée et migrations. |
 | `src/state.js`, `src/types.js` | État partagé, types. |
 | `src/render/` | `view.js` (canvas, cadrage, case sous le doigt), `frame.js` (boucle d'affichage), `draw.js` (bâtiments), `icons.js` (cartes, miniatures d'îles). |
@@ -78,16 +84,20 @@ Téléphone : devicePixelRatio plafonné à 2, ordre des cases, reflets, scores 
 ## Visuels
 
 Les 7 visuels du dossier `art/` ont été peints avec Codex (prompts dans `tools/art/prompts.json`) :
-le tableau de l'île sous l'accueil et les 6 cartes de bâtiments (main et règles). Les bâtiments
+le tableau de l'île sous l'accueil et les 6 cartes de bâtiments (main et règles). L'archipel a deux visuels tirés
+de ce tableau par `python3 tools/art/archipel.py` : le fond de l'écran des îles (le tableau passé à l'heure bleue)
+et deux motifs peints (la mer, les pavés) qui posent chaque miniature d'île sur un lagon. Un vrai tableau de l'archipel
+peut le remplacer : son prompt est prêt (`archipel` dans `prompts.json`, puis `generer.sh` et `finir.py`). Les bâtiments
 posés sur l'île restent dessinés en isométrique, pour garder leurs fenêtres qui s'allument la nuit.
 Si une image manque, le jeu retombe sur le dessin d'origine.
 
 ## Sauvegarde
 
-Clé `kevopolis.sauvegarde` dans le navigateur, version 2 :
-`{ version, muted, best: { île: habitants }, days: { AAAA-MM-JJ: habitants }, games }` (400 îles et 120 jours au plus).
+Clé `kevopolis.sauvegarde` dans le navigateur, version 3 :
+`{ version, muted, best: { île: habitants }, days: { AAAA-MM-JJ: habitants }, games, tuto }` (400 îles et 120 jours au plus).
 Tout changement de format incrémente `SAVE_VERSION` et ajoute une étape à `MIGRATIONS` (la v1 → v2 retrouve
-les jours joués dans les records de l'île du jour ; l'original est gardé sous `kevopolis.sauvegarde.v1`).
+les jours joués dans les records de l'île du jour ; la v2 → v3 marque le tutoriel comme vu pour qui a déjà joué ;
+l'original est gardé sous `kevopolis.sauvegarde.v<N>`).
 Une sauvegarde abîmée ou d'une version plus récente est mise de côté sous `kevopolis.sauvegarde.abimee`, jamais écrasée.
 L'ancien format (`kevo-mute` et `kevo-best-<île>`) est repris automatiquement une fois, puis effacé.
 
@@ -99,12 +109,14 @@ npx playwright install chromium
 npm test            # types + unitaires + fumée + partie complète ; captures dans test-results/
 ```
 
-- `npm run unit` (94 tests) : score de chaque bâtiment et ses cas limites (bords, lagon, diagonales, bois), les 14 vœux
+- `npm run unit` (119 tests) : score de chaque bâtiment et ses cas limites (bords, lagon, diagonales, bois), les 14 vœux
   au seuil et juste en dessous, chaque forme d'île (taille, d'un seul tenant, bois, sac), l'île d'origine inchangée,
   les 12 îles de l'archipel (valides, jouables, calibrées, ouverture), l'île du jour (date locale, série, semaine),
-  la partie (poser, nouvelle main, annuler, minuit, meilleur coup), le bilan de fin, la sauvegarde (v1 → v2, abîmée,
+  la partie (poser, nouvelle main, annuler, minuit, meilleur coup), le bilan de fin, le tutoriel (enchaînement des étapes),
+  la carte de partage (cadrage, nom de fichier, partage ou téléchargement, contenu), les visuels, la sauvegarde (v1 → v2 → v3, abîmée,
   trop récente, stockage plein ou bloqué, 300 textes au hasard), et des garde-fous de structure (fichiers < 400 lignes).
 - `npm run smoke` : le jeu joue tout seul sur ordinateur, iPhone SE et Pixel 7 couché ; échoue sur toute erreur console, un bouton hors écran, une page qui déborde ou une chute d'images/s.
-- `npm run partie` (33 vérifications) : l'île du jour jouée jusqu'à minuit en vrais clics, écran de fin complet, record et son retrouvés après rechargement, une île de l'archipel puis l'île suivante, boucle arrêtée onglet caché, ancien format, sauvegarde abîmée ; puis l'archipel et une partie au doigt sur iPhone SE.
+- `npm run partie` (58 vérifications) : l'île du jour jouée jusqu'à minuit en vrais clics (tutoriel ouvert), écran de fin complet, image du score téléchargée (PNG 1080×1350, ville dessinée), record et son retrouvés après rechargement, archipel peint puis une île et l'île suivante, boucle arrêtée onglet caché, ancien format, sauvegarde abîmée ; le tutoriel au clavier seul (Entrée, touches 1-3, Échap, « Revoir le tutoriel ») ; puis sur iPhone SE : tutoriel passé au doigt, archipel, partie au doigt, partage natif de l'image et partage annulé.
+- Ports des serveurs de test tirés entre 5200 et 5999 ; les tests vérifient que la page servie est bien Kevopolis.
 
 La CI GitHub (`.github/workflows/tests.yml`) lance tout sur chaque PR et bloque en cas d'échec. GitHub Pages publie directement la branche `main` (fichier `.nojekyll`).
