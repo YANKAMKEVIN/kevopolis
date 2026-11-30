@@ -6,20 +6,11 @@
 // - images par seconde affichées sur téléphone ralenti ×4.
 // Lancer : npm run perf
 import { chromium, devices } from 'playwright';
-import { spawn } from 'node:child_process';
-import { createServer, connect } from 'node:net';
+import { demarrer } from './serveur.mjs';
 
-const free = p => new Promise(res => { const s = createServer().once('error', () => res(false)).listen(p, '127.0.0.1', () => s.close(() => res(true))); });
-let PORT = 0;
-for (let k = 0; k < 50 && !PORT; k++) { const p = 5200 + Math.floor(Math.random() * 800); if (await free(p)) PORT = p; }
-if (!PORT) throw new Error('aucun port libre entre 5200 et 5999');
-const URL = `http://127.0.0.1:${PORT}/index.html`;
-const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-for (let i = 0; i < 100; i++) {
-  const ok = await new Promise(res => { const c = connect(PORT, '127.0.0.1', () => { c.end(); res(true); }); c.on('error', () => res(false)); });
-  if (ok) break; await sleep(100);
-}
+// serveur lancé par le test, page vérifiée (tests/serveur.mjs)
+const { URL, server } = await demarrer();
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (!ok) fails.push(msg); };
 
