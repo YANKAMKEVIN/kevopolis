@@ -25,7 +25,9 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 .clock .t{font-size:34px;font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums}
 .clock .s{font-size:13px;opacity:.7;margin-top:4px;white-space:nowrap}
 .clock .s b{font-size:17px;opacity:1;color:var(--ink)}
-.tools{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:8px}
+/* téléphone étroit (320 px) : les trois boutons ne tiennent pas sous l'horloge, ils passent sur deux rangs
+   au lieu de déborder sous le panneau des vœux (Annuler était recouvert, donc intouchable) */
 .ib{appearance:none;border:0;background:rgba(29,36,51,.08);color:var(--ink);border-radius:12px;height:36px;min-width:36px;padding:0 10px;font:500 13px Outfit,sans-serif;cursor:pointer}
 .tools .ib{background:var(--paper);box-shadow:0 6px 18px rgba(10,15,40,.12)}
 .ib:hover{background:rgba(29,36,51,.15)}.ib:disabled{opacity:.35;cursor:default}
@@ -71,6 +73,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
  .brand{padding:8px 10px 10px;max-width:58vw}.brand h1{font-size:18px}
  .goals li{font-size:12.5px}
  .clock{padding:6px 10px 8px}.clock .t{font-size:26px}
+ .tools{gap:4px}
  .hand{gap:6px;padding:8px 8px max(10px,env(safe-area-inset-bottom));flex-wrap:wrap}
  .card{width:calc((100vw - 28px)/3);padding:6px 8px 8px;border-radius:14px}
  .card canvas{width:52px;height:44px}
