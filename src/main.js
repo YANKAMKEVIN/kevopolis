@@ -11,9 +11,9 @@ import { startLoop, loopRunning } from './render/frame.js';
 import { dailySpec, drawRuleIcons, start, levelSpec } from './menu.js';
 import './endscreen.js';
 import './input.js';
-import { loadArt } from './art.js';
+import { ART_FILES, loadArt } from './art.js';
 import { save } from './save.js';
-import { initNatif } from './natif.js';
+import { initNatif, isNative } from './natif.js';
 
 resize();
 // île de fond sous l'accueil
@@ -35,5 +35,10 @@ const hook = {
 };
 /** @type {any} */ (window).__kevo = hook;
 // cartes peintes : on redessine les icônes dès qu'elles arrivent
-loadArt().then(n => { drawIcons(); hook.art = n; });
+loadArt().then(n => {
+  drawIcons();
+  hook.art = n;
+  // dans l'appli, le journal natif dit si chaque illustration se décode (vérifié sur le simulateur iOS)
+  if (isNative()) console.info(`KEVOPOLIS illustrations ${n}/${ART_FILES.length}`);
+});
 initNatif();

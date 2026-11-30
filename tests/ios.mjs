@@ -70,6 +70,10 @@ try {
   relire();
   check(vu(`${UP} iOS : contrôleur prêt`), 'contrôleur plein écran (barre d\'état masquée, retour par glisser du bord gauche)');
   await sleep(4000);
+  // Les jeux à illustrations écrivent « <JEU> illustrations n/total » : chacune doit se décoder sous iOS.
+  relire();
+  const ill = `${journal}\n${archive}`.match(new RegExp(`${UP} illustrations (\\d+)/(\\d+)`));
+  if (ill) check(ill[1] === ill[2], `illustrations décodées par WebKit : ${ill[1]}/${ill[2]}`);
   capture('1-demarrage');
   // Arrière-plan : on ouvre Réglages par-dessus, puis on revient au jeu.
   simctl('launch', phone.udid, 'com.apple.Preferences');
