@@ -1,6 +1,6 @@
 {
   "name": "kevopolis",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,13 +12,25 @@
     "partie": "node tests/partie.mjs",
     "perf": "node tests/perf.mjs",
     "check": "npm run types && npm run unit",
-    "calibrer": "node tools/calibrer.mjs"
+    "calibrer": "node tools/calibrer.mjs",
+    "mobile:www": "node mobile/build-www.mjs",
+    "mobile:sync": "npm run mobile:www && cap sync android",
+    "mobile:icones": "node mobile/icones.mjs",
+    "mobile:apk": "npm run mobile:sync && cd android && ./gradlew --no-daemon assembleRelease",
+    "mobile:test": "node tests/android.mjs"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "playwright": "1.63.0",
+    "sharp": "0.35.5",
     "typescript": "5.8.3"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3"
   }
 }

@@ -1,2 +1,9 @@
 node_modules/
 test-results/
+
+# Clés de signature Android : jamais dans le dépôt (secrets GitHub, voir mobile/creer-cle.sh)
+*.keystore
+*.jks
+apk/
+mobile/www/
+tests/out/

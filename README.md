@@ -63,7 +63,7 @@ npm start          # puis ouvrir http://localhost:8000
 
 ## Technique
 
-Version 1.4.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
+Version 1.5.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
 Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` + JSDoc, `noImplicitAny`,
 `noUnusedParameters`…, `npm run types`) ; les types partagés sont dans `src/types.js`.
 
@@ -96,6 +96,24 @@ et deux motifs peints (la mer, les pavés) qui posent chaque miniature d'île su
 peut le remplacer : son prompt est prêt (`archipel` dans `prompts.json`, puis `generer.sh` et `finir.py`). Les bâtiments
 posés sur l'île restent dessinés en isométrique, pour garder leurs fenêtres qui s'allument la nuit.
 Si une image manque, le jeu retombe sur le dessin d'origine.
+
+## Appli Android
+
+Kevopolis existe aussi en appli Android (Capacitor) : plein écran, icône et écran de démarrage tirés de l'illustration de l'accueil, police et images embarquées (aucune connexion nécessaire). Le jeu lui-même reste sans étape de construction : `npm run mobile:www` copie les fichiers listés dans `mobile/mobile.config.json` dans `mobile/www/` et vérifie que rien n'y manque ni ne vient d'Internet.
+
+- **Télécharger** : [kevopolis.apk](https://github.com/yankamkevin/kevopolis/releases/latest/download/kevopolis.apk) (dernière version publiée).
+- **Bouton retour** : comme Échap (archipel, tutoriel, règles rouvertes) ; en pleine partie, il ouvre l'accueil par-dessus (un second retour reprend la partie) ; après minuit, il ramène à l'accueil ; à l'accueil, il quitte l'appli.
+- **Arrière-plan** : le son se coupe et l'île cesse d'être dessinée ; la partie attend telle quelle.
+- **CI** (`.github/workflows/android.yml`) : construction de l'APK, puis parcours au doigt sur un émulateur Android (`tests/android.mjs`, bâtiments posés en touchant deux fois la même case) ; à chaque fusion sur `main`, l'APK est publié dans les Releases (`android-v<version>`).
+
+```bash
+npm run mobile:sync     # fichiers du jeu -> mobile/www -> android/
+npm run mobile:icones   # icônes et écran de démarrage depuis art/titre.webp
+npm run mobile:apk      # APK signé (clé fournie par KEV_KEYSTORE)
+npm run mobile:test     # parcours au doigt sur un Android branché (adb)
+```
+
+Signature : `bash mobile/creer-cle.sh kevopolis` crée la clé et l'enregistre dans les secrets GitHub (jamais dans le dépôt).
 
 ## Sauvegarde
 

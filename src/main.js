@@ -13,6 +13,7 @@ import './endscreen.js';
 import './input.js';
 import { loadArt } from './art.js';
 import { save } from './save.js';
+import { initNatif } from './natif.js';
 
 resize();
 // île de fond sous l'accueil
@@ -34,3 +35,4 @@ const hook = {
 /** @type {any} */ (window).__kevo = hook;
 // cartes peintes : on redessine les icônes dès qu'elles arrivent
 loadArt().then(n => { drawIcons(); hook.art = n; });
+initNatif();
