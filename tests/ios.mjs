@@ -16,7 +16,7 @@ const UP = JSON.parse(readFileSync(`${ROOT}capacitor.config.json`, 'utf8')).appI
 const OUT = process.env.SMOKE_SHOTS || 'tests/out';
 mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8' });
+const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (!ok) fails.push(msg); return ok; };
 
@@ -67,17 +67,18 @@ try {
   capture('2-retour');
   const erreurs = journal.split('\n').filter((l) => /\[error\]|TypeError|ReferenceError|SyntaxError|Unhandled/.test(l));
   check(erreurs.length === 0, `aucune erreur JavaScript${erreurs.length ? ' : ' + erreurs.slice(0, 3).join(' | ') : ''}`);
+  // Avant de couper la console : la fin du « simctl launch --console-pty » ferme aussi l'appli.
+  const enCours = (() => { try { return simctl('spawn', phone.udid, 'launchctl', 'list').includes(ID); } catch { return false; } })();
+  check(enCours, "l'appli tourne encore à la fin (pas de plantage)");
   app.kill();
 } catch (e) {
   check(false, `exception : ${e.message}`);
 }
 flux.kill();
 writeFileSync(`${OUT}/ios-journal.txt`, journal);
-const enCours = (() => { try { return simctl('spawn', phone.udid, 'launchctl', 'list').includes(ID); } catch { return false; } })();
-check(enCours, "l'appli tourne encore à la fin (pas de plantage)");
 if (fails.length) {
   // Diagnostic dans le journal de la CI : les fichiers joints ne sont pas toujours lisibles.
-  const utiles = journal.split('\n').filter((l) => /natif|iOS :|Capacitor|⚡|error|Error|fault|crash|Terminat|exception/i.test(l));
+  const utiles = journal.split('\n').filter((l) => !/User Defaults|BacklightServices|KeyWindow|EventDelivery/.test(l) && /natif|iOS :|Capacitor|⚡|error|Error|fault|crash|Terminat|exception/i.test(l));
   console.log(`\n--- journal de l'appli (${utiles.length} lignes utiles sur ${journal.split('\n').length}) ---\n${utiles.slice(-80).join('\n')}`);
   try {
     const dir = `${process.env.HOME}/Library/Logs/DiagnosticReports`;
