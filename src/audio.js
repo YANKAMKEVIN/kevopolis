@@ -12,6 +12,8 @@ export function ac() {
   if (etat.AC && etat.AC.state === 'suspended') etat.AC.resume().catch(() => {});
   return etat.AC;
 }
+// onglet caché : le son se met en veille (batterie du téléphone) ; il repart au prochain geste du joueur
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden && etat.AC && etat.AC.state === 'running') etat.AC.suspend().catch(() => {}); });
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
 /** @param {number} semi @param {number} [when] @param {number} [dur] @param {number} [vol] @param {OscillatorType} [type] */
 export function note(semi, when = 0, dur = .9, vol = .12, type = 'sine') {

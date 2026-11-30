@@ -15,9 +15,9 @@ export const cards = /** @type {HTMLButtonElement[]} */ ([...document.querySelec
 export function renderHand() {
   cards.forEach((b, k) => {
     const t = etat.hand[k]; b.classList.toggle('empty', !t); b.classList.toggle('sel', k === etat.sel && !!t);
-    if (!t) { b.innerHTML = ''; return; }
+    if (!t) { b.innerHTML = ''; b.removeAttribute('aria-pressed'); return; }
     b.innerHTML = `<canvas></canvas><b>${T[t].nom}</b><small>${T[t].regle}</small>`;
-    b.setAttribute('aria-label', T[t].nom + ' : ' + T[t].regle + (k === etat.sel ? ' (sélectionné)' : ''));
+    b.setAttribute('aria-label', T[t].nom + ' : ' + T[t].regle); b.setAttribute('aria-pressed', String(k === etat.sel));
     icon(b.querySelector('canvas'), t);
   });
   btn('reroll').disabled = etat.over || etat.rerolls <= 0 || etat.G.bag.length < 1;
@@ -47,7 +47,7 @@ export const endHook = { show() {} };
 // liaisons appelées par le déroulé (game.js), qui ne touche jamais au DOM
 Object.assign(hooks, {
   /** @param {string} lbl */
-  newGame(lbl) { $('islandName').textContent = lbl; fit(); renderGoals(); renderHand(); updateHud(); etat.dispHour = START; fx.length = 0; },
+  newGame(lbl) { $('islandName').textContent = lbl; etat.hover = -1; etat.kbd = false; $('annonce').textContent = ''; fit(); renderGoals(); renderHand(); updateHud(); etat.dispHour = START; fx.length = 0; },
   /** @param {number} i @param {number} d @param {string[]} fresh */
   placed(i, d, fresh) {
     floatText(i, (d >= 0 ? '+' : '−') + Math.abs(d), d > 0 ? '#3aa76d' : d < 0 ? '#d9534f' : '#6b7280');

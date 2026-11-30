@@ -1,15 +1,16 @@
 {
   "name": "kevopolis",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node tools/serve.mjs",
-    "test": "npm run types && npm run unit && npm run smoke && npm run partie",
+    "test": "npm run types && npm run unit && npm run smoke && npm run partie && npm run perf",
     "types": "tsc -p .",
     "unit": "node --test \"tests/unit/*.test.mjs\"",
     "smoke": "node tests/smoke.mjs",
     "partie": "node tests/partie.mjs",
+    "perf": "node tests/perf.mjs",
     "check": "npm run types && npm run unit",
     "calibrer": "node tools/calibrer.mjs"
   },

@@ -28,8 +28,10 @@ export function fit() {
   etat.OX = etat.W / 2 - etat.TW * (x0 + x1) / 2; etat.OY = top + (availH - etat.TW * (y1 - y0)) / 2 - etat.TW * y0;
 }
 addEventListener('resize', resize);
-/** Centre du dessus de la case i, en pixels CSS. @param {number} i @returns {[number,number]} */
-export function cellXY(i) { const x = i % N, y = (i / N) | 0; return [etat.OX + (x - y) * etat.TW / 2, etat.OY + (x + y) * etat.TH / 2 + etat.TH / 2]; }
+/** Résultat de cellXY, réutilisé (aucun tableau créé à chaque image) : à lire tout de suite. */
+export const XY = new Float64Array(2);
+/** Centre du dessus de la case i, en pixels CSS, écrit dans XY. @param {number} i @returns {Float64Array} */
+export function cellXY(i) { const x = i % N, y = (i / N) | 0; XY[0] = etat.OX + (x - y) * etat.TW / 2; XY[1] = etat.OY + (x + y) * etat.TH / 2 + etat.TH / 2; return XY; }
 /** Case sous un point de l'écran, ou -1. @param {number} mx @param {number} my */
 export function pick(mx, my) {
   const u = (mx - etat.OX) / (etat.TW / 2), v = (my - etat.OY) / (etat.TH / 2);

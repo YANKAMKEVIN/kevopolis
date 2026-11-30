@@ -9,6 +9,7 @@ import { chromium, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import { createServer, connect } from 'node:net';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { moveCursor } from '../src/cursor.js';
 
 // port libre tiré entre 5200 et 5999 (machine partagée : on évite les ports par défaut des autres jeux)
 const free = p => new Promise(res => { const s = createServer().once('error', () => res(false)).listen(p, '127.0.0.1', () => s.close(() => res(true))); });
@@ -49,6 +50,12 @@ async function play(page, touch) {
   return { coups, ratés };
 }
 
+/** Boutons visibles de moins de 44 × 44 px (cible trop petite pour le doigt). */
+const petites = page => page.evaluate(() => [...document.querySelectorAll('button')]
+  .filter(b => b.offsetParent && !b.closest('.hide') && getComputedStyle(b).visibility !== 'hidden')
+  .map(b => { const r = b.getBoundingClientRect(); return `${b.id || b.className} ${Math.round(r.width)}×${Math.round(r.height)}`; })
+  .filter(t => { const [w, h] = t.split(' ').pop().split('×').map(Number); return w < 44 || h < 44; }));
+
 /** Taille d'un PNG lue dans son en-tête IHDR. @param {Buffer} b */
 const pngSize = b => b.length > 24 && b.readUInt32BE(0) === 0x89504e47 ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null;
 
@@ -84,9 +91,11 @@ async function tutorielClavier(browser) {
   check(await page.getAttribute('#tuto', 'role') === 'dialog' && await page.getAttribute('#tutoTxt', 'aria-live') === 'polite', 'tutoriel : annoncé aux lecteurs d\'écran (dialogue, texte en direct)');
   await page.keyboard.press('2');
   check(await step() === 'poser' && await page.evaluate(() => __kevo.hand[1] !== null), 'tutoriel : la touche 2 choisit une carte et passe à « Construire »');
-  // pose au clavier impossible (le plateau se joue au pointeur) : un clic sur la meilleure case
-  const mv = await page.evaluate(() => { const k = __kevo, G = k.G, N = 7; const i = G.cells.findIndex(c => c.land && !c.type); const x = i % N, y = (i / N) | 0; const { OX, OY, TW, TH } = k.geo; return { mx: OX + (x - y) * TW / 2, my: OY + (x + y + 1) * TH / 2 }; });
-  await page.mouse.click(mv.mx, mv.my); await sleep(200);
+  // pose au clavier : une flèche amène le curseur sur l'île, Entrée construit
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowLeft');
+  check(await page.evaluate(() => document.activeElement?.id) === 'c' && /^[A-G][1-7] : case libre, .+ Entrée pour construire\.$/.test(await page.locator('#annonce').innerText()),
+    `tutoriel : les flèches donnent le focus au plateau et annoncent la case (« ${await page.locator('#annonce').innerText()} »)`);
+  await page.keyboard.press('Enter'); await sleep(200);
   check(await step() === 'heure' && await page.evaluate(() => __kevo.hour) === 7 && await page.locator('.clock.tuto-cible').count() === 1, 'tutoriel : poser un bâtiment passe à « Une heure passe », l\'horloge est montrée');
   await page.focus('#tutoNext'); await page.keyboard.press('Enter');
   check(await step() === 'voeux' && await page.locator('#tutoNext').innerText() === 'C\'est parti' && await page.locator('#goals.tuto-cible').count() === 1, 'tutoriel : Entrée passe aux vœux, bouton « C\'est parti »');
@@ -105,6 +114,97 @@ async function tutorielClavier(browser) {
   await page.context().close();
 }
 
+/** Plus courte suite de flèches d'une case à l'autre (mêmes déplacements que le jeu). */
+function arrows(g, from, to) {
+  const prev = new Map([[from, null]]), q = [from];
+  while (q.length) {
+    const i = q.shift(); if (i === to) break;
+    for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) { const j = moveCursor(g, i, k); if (!prev.has(j)) { prev.set(j, [i, k]); q.push(j); } }
+  }
+  const keys = []; for (let i = to; prev.get(i); i = prev.get(i)[0]) keys.unshift(prev.get(i)[1]);
+  return keys;
+}
+/** Où est le focus : id, ou « panneau caché » s'il est dans un panneau invisible. */
+// (le focus qui sort vers la barre du navigateur, sur BODY, compte comme resté : c'est le cycle normal de Tab)
+const focusInfo = page => page.evaluate(() => { const a = document.activeElement; const ov = a?.closest('.ov'); return { id: a?.id || a?.tagName, ov: a === document.body ? 'navigateur' : ov?.id || null, hidden: !!ov?.classList.contains('hide') }; });
+/** Les panneaux traversés par n appuis sur Tab (sans compter la sortie vers le navigateur). */
+async function tabs(page, n) { const seen = new Set(); for (let k = 0; k < n; k++) { await page.keyboard.press('Tab'); const f = await focusInfo(page); if (f.ov !== 'navigateur') seen.add(f.ov); } return seen; }
+
+/** Une partie entière au clavier seul, sans souris : focus, panneaux, curseur, Échap, écran de fin. */
+async function clavierSeul(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const errs = []; page.on('pageerror', e => errs.push(String(e)));
+  await page.addInitScript(k => localStorage.setItem(k, JSON.stringify({ version: 3, best: {}, days: {}, muted: true, tuto: true })), KEY);
+  await page.goto(URL);
+  check((await focusInfo(page)).id === 'playDaily', 'clavier : à l\'ouverture, le focus est sur « Jouer l\'île du jour »');
+  let seen = await tabs(page, 12);
+  check(seen.size === 1 && seen.has('intro'), `clavier : Tab reste dans l'accueil (${[...seen].join(', ')})`);
+  await page.keyboard.press('Shift+Tab'); await page.focus('#playArchipel'); await page.keyboard.press('Enter'); await sleep(200);
+  check((await focusInfo(page)).ov === 'archi', 'clavier : l\'archipel ouvert, le focus entre dans les îles');
+  await page.keyboard.press('Escape'); await sleep(200);
+  check(await page.locator('#archi').evaluate(e => e.classList.contains('hide')) && (await focusInfo(page)).ov === 'intro', 'clavier : Échap ferme l\'archipel et revient à l\'accueil');
+  await page.focus('#playDaily'); await page.keyboard.press('Enter'); await sleep(200);
+  seen = new Set(); let inHidden = 0;
+  for (let k = 0; k < 16; k++) { await page.keyboard.press('Tab'); const f = await focusInfo(page); if (f.ov && f.ov !== 'navigateur') inHidden++; seen.add(f.id); }
+  check(inHidden === 0 && seen.has('c') && seen.has('reroll'), `clavier : en partie, Tab ne passe plus par les boutons des panneaux cachés (${inHidden}) et atteint le plateau`);
+  // les règles rouvertes pendant la partie : le jeu derrière ne prend plus le focus, Échap reprend
+  await page.focus('#help'); await page.keyboard.press('Enter'); await sleep(200);
+  seen = await tabs(page, 10);
+  check(seen.size === 1 && seen.has('intro') && await page.locator('#playDaily').innerText() === 'Reprendre', 'clavier : règles ouvertes en partie, Tab reste dans le panneau');
+  await page.keyboard.press('Escape'); await sleep(200);
+  check(await page.locator('#intro').evaluate(e => e.classList.contains('hide')) && await page.evaluate(() => __kevo.hour) === 6, 'clavier : Échap referme les règles et reprend la partie');
+  // clic droit sur une case libre : rien n'est construit
+  const free = await page.evaluate(() => { const k = __kevo, G = k.G, N = 7; const i = G.cells.findIndex(c => c.land && !c.type); const x = i % N, y = (i / N) | 0; const { OX, OY, TW, TH } = k.geo; return { mx: OX + (x - y) * TW / 2, my: OY + (x + y + 1) * TH / 2 }; });
+  await page.mouse.click(free.mx, free.my, { button: 'right' });
+  check(await page.evaluate(() => __kevo.hour) === 6, 'clic droit sur l\'île : aucun bâtiment posé');
+  // Tab jusqu'au plateau : le curseur apparaît aussitôt, sur une case annoncée
+  await page.focus('#snd'); await page.keyboard.press('Shift+Tab');
+  const surPlateau = await page.evaluate(() => ({ id: document.activeElement?.id, cur: __kevo.cursor }));
+  check(surPlateau.id === 'c' && surPlateau.cur >= 0 && /^[A-G][1-7] : /.test(await page.locator('#annonce').innerText()),
+    `clavier : Maj+Tab amène sur le plateau, le curseur apparaît et la case est annoncée (${JSON.stringify(surPlateau)})`);
+  check(await page.getAttribute('#hand .card.sel', 'aria-pressed') === 'true' && await page.locator('#hand .card[aria-pressed=false]').count() === 2 && await page.getAttribute('#toast', 'role') === 'status',
+    'lecteurs d\'écran : carte choisie signalée (aria-pressed), messages annoncés (role=status)');
+  // la partie entière : touche de la carte, flèches jusqu'à la meilleure case, Entrée
+  let coups = 0, ratés = 0, annonces = 0;
+  for (let guard = 0; guard < 30; guard++) {
+    const mv = await page.evaluate(() => {
+      const k = __kevo, G = k.G; if (k.hour >= 24) return null; let best = null;
+      k.hand.forEach((t, h) => { if (!t) return; G.cells.forEach((c, i) => { if (!c.land || c.type) return; c.type = t; const s = k.fullScore(G); c.type = null; if (!best || s > best.s) best = { s, h, i }; }); });
+      return best && { ...best, g: { cells: G.cells.map(c => ({ land: c.land, type: c.type })) }, cur: k.cursor, hour: k.hour };
+    });
+    if (!mv) break;
+    await page.keyboard.press(String(mv.h + 1));
+    for (const key of arrows(mv.g, mv.cur, mv.i)) await page.keyboard.press(key);
+    if (/^[A-G][1-7] : case libre, /.test(await page.locator('#annonce').innerText())) annonces++;
+    await page.keyboard.press('Enter'); await sleep(60);
+    if (await page.evaluate(() => __kevo.hour) === mv.hour) { ratés++; break; }
+    coups++;
+  }
+  check(coups === 18 && ratés === 0 && annonces === 18, `clavier : 18 bâtiments posés aux flèches et à Entrée, chaque case annoncée (${coups}, ${annonces} annonces)`);
+  await page.waitForSelector('#end:not(.hide)', { timeout: 6000 });
+  await sleep(200);
+  const f = await focusInfo(page);
+  check(f.ov === 'end' && f.id === 'again', `clavier : écran de fin, le focus est sur « Rejouer cette île » (${f.id})`);
+  seen = await tabs(page, 10);
+  check(seen.size === 1 && seen.has('end'), 'clavier : Tab reste dans l\'écran de fin');
+  await page.focus('#again'); await page.keyboard.press('Enter'); await sleep(200);
+  check(await page.evaluate(() => __kevo.hour) === 6 && await page.locator('#end').evaluate(e => e.classList.contains('hide')), 'clavier : Entrée sur « Rejouer » relance l\'île');
+  // mouvements réduits : un bâtiment posé est entier tout de suite (pas de rebond), la mer ne bouge plus
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const calme = await page.evaluate(async () => {
+    const { draw, fx } = await import('/src/render/frame.js'); const k = __kevo, c = document.getElementById('c');
+    const i = k.G.cells.findIndex(x => x.land && !x.type); k.place(i); fx.length = 0; // (le chiffre gagné s'efface, c'est voulu)
+    const t = performance.now(); draw(t); const a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data.slice();
+    draw(t + 900); const b = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0; for (let j = 0; j < a.length; j += 4) if (Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]) > 30) n++;
+    k.G.cells[i].type = null; return n / (a.length / 4);
+  });
+  check(calme < .002, `mouvements réduits : rien ne bouge entre deux images à 0,9 s d'écart (${(calme * 100).toFixed(2)} % des pixels)`);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  check(errs.length === 0, 'clavier : aucune erreur');
+  await page.context().close();
+}
+
 const browser = await chromium.launch();
 try {
   const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
@@ -112,11 +212,14 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   const save = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
+  const ailleurs = []; page.on('request', r => { if (!r.url().startsWith(`http://127.0.0.1:${PORT}/`) && !/^(data|blob):/.test(r.url())) ailleurs.push(r.url()); });
 
   await page.goto(URL);
   if (await page.title() !== 'Kevopolis') throw new Error(`la page servie n'est pas Kevopolis (« ${await page.title()} »)`);
   check(/^v\d+\.\d+\.\d+$/.test(await page.locator('#ver').innerText()), 'numéro de version sur l\'accueil');
   await page.waitForFunction(() => __kevo.art !== undefined, null, { timeout: 10000 });
+  check(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('700 16px Outfit') && [...document.fonts].some(f => f.family === 'Outfit' && f.status === 'loaded'); }),
+    'police Outfit embarquée et chargée');
   check(await page.evaluate(() => __kevo.art) === 9, 'les 9 visuels peints sont chargés (titre, 6 cartes, fond et motifs de l\'archipel)');
   check((await page.locator('#intro').evaluate(e => getComputedStyle(e).backgroundImage)).includes('titre.webp'), 'tableau peint sous l\'accueil');
   await page.click('#playDaily');
@@ -183,10 +286,15 @@ try {
   // onglet caché : la boucle d'affichage s'arrête, puis repart
   check(await page.evaluate(() => __kevo.running), 'boucle d\'affichage en marche');
   const setHidden = h => page.evaluate(h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+  const sonAvant = await page.evaluate(() => __kevo.audio);
   await setHidden(true); await sleep(300);
   check(!(await page.evaluate(() => __kevo.running)), 'onglet caché : boucle d\'affichage arrêtée');
+  const sonCache = await page.evaluate(() => __kevo.audio);
+  check(sonAvant === 'running' && sonCache === 'suspended', `onglet caché : son mis en veille (${sonAvant} → ${sonCache})`);
   await setHidden(false); await sleep(300);
   check(await page.evaluate(() => __kevo.running), 'onglet revenu : boucle relancée');
+  await page.click('#hand .card:not(.empty)'); await sleep(200);
+  check(await page.evaluate(() => __kevo.audio) === 'running', 'onglet revenu : le son repart au premier geste');
 
   await page.evaluate(s => { localStorage.clear(); localStorage.setItem('kevo-best-' + s, '99'); localStorage.setItem('kevo-mute', '0'); }, seed);
   await page.reload();
@@ -197,10 +305,12 @@ try {
   await page.reload();
   await page.click('#playDaily');
   check(await page.evaluate(k => localStorage.getItem(k + '.abimee'), KEY) === '{abîmée', 'sauvegarde abîmée mise de côté, le jeu démarre');
+  check(ailleurs.length === 0, `aucune requête vers un autre site (police, images : tout est servi par le jeu)${ailleurs.length ? ' : ' + ailleurs.slice(0, 2).join(' ') : ''}`);
   check(errors.length === 0, `aucune erreur console${errors.length ? ' : ' + errors.slice(0, 3).join(' | ') : ''}`);
   await page.close();
 
   await tutorielClavier(browser);
+  await clavierSeul(browser);
 
   const ctx = await browser.newContext({ ...devices['iPhone SE'] });
   // téléphone qui sait partager un fichier (Web Share API) : on retient ce qui est partagé
@@ -214,7 +324,11 @@ try {
   });
   const ph = await ctx.newPage(); const perr = []; ph.on('pageerror', e => perr.push(String(e)));
   await ph.goto(URL);
+  let mini = await petites(ph);
+  check(mini.length === 0, `iPhone SE : boutons de l'accueil d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
   await ph.tap('#playArchipel'); await sleep(700);
+  mini = await petites(ph);
+  check(mini.length === 0, `iPhone SE : îles de l'archipel d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
   const fitsW = await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   const back = await ph.locator('#archiBack').boundingBox();
   check(fitsW && back && back.y + back.height <= ph.viewportSize().height + 1, 'iPhone SE : archipel sans débordement, « Retour » à l\'écran');
@@ -224,12 +338,16 @@ try {
   const tb = await ph.locator('#tuto').boundingBox(), hb = await ph.locator('#hand .card').first().boundingBox();
   check(await ph.locator('#tuto').isVisible() && tb.y >= 0 && tb.x >= 0 && tb.x + tb.width <= 321 && tb.y + tb.height < hb.y,
     'iPhone SE : bulle du tutoriel à l\'écran, au-dessus des cartes');
+  mini = await petites(ph);
+  check(mini.length === 0, `iPhone SE : en partie (outils, cartes, tutoriel), cibles d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
   await ph.tap('#tutoSkip');
   check(!(await ph.locator('#tuto').isVisible()) && (await ph.evaluate(k => JSON.parse(localStorage.getItem(k)).tuto, KEY)) === true, 'iPhone SE : « Passer » au doigt ferme le tutoriel pour de bon');
   const m = await play(ph, true);
   await ph.waitForSelector('#end:not(.hide)', { timeout: 6000 }).catch(() => {});
   await ph.screenshot({ path: `${OUT}/partie-3-iphone-se.png` });
   check(m.coups === 18 && await ph.locator('#end:not(.hide)').count() === 1, `iPhone SE au doigt : partie complète (${m.coups} bâtiments)`);
+  mini = await petites(ph);
+  check(mini.length === 0, `iPhone SE : écran de fin, boutons d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
   await ph.tap('#shareImg'); await sleep(800);
   const sh = await ph.evaluate(() => window.__partages);
   check(sh.length === 1 && sh[0].type === 'image/png' && sh[0].sig.join() === '137,80,78,71,13,10,26,10' && sh[0].size > 20000 && /^kevopolis-ile-.+-\d+\.png$/.test(sh[0].name) && /habitants/.test(sh[0].text),

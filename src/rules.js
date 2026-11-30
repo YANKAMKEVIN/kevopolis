@@ -8,7 +8,7 @@
 /** @typedef {import('./types.js').Stars} Stars */
 
 /** Version du jeu, affichée sur l'écran d'accueil (garder égale à package.json). */
-export const VERSION = '1.3.0';
+export const VERSION = '1.4.0';
 // ---------- données ----------
 export const N = 7, START = 6, END = 24, REROLLS = 2;
 /** Les bâtiments posables, dans l'ordre des règles. @type {readonly Kind[]} */

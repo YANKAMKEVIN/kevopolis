@@ -12,7 +12,7 @@ export const STEPS = [
   { id: 'main', titre: 'Ta main', cible: '#hand', attend: 'carte',
     txt: 'Voici trois bâtiments. Choisis-en un en le touchant, ou avec les touches 1, 2, 3.' },
   { id: 'poser', titre: 'Construire', cible: '#c', attend: 'pose',
-    txt: 'Pose-le sur une case libre de l\'île. Le chiffre affiché sur la case annonce les habitants gagnés ou perdus. Au doigt : touche une fois pour voir, une seconde fois pour poser.' },
+    txt: 'Pose-le sur une case libre de l\'île. Le chiffre affiché sur la case annonce les habitants gagnés ou perdus. Au doigt : touche une fois pour voir, une seconde fois pour poser. Au clavier : les flèches, puis Entrée.' },
   { id: 'heure', titre: 'Une heure passe', cible: '.clock', attend: null,
     txt: 'Chaque bâtiment fait avancer l\'horloge d\'une heure. À minuit, seuls les bâtiments heureux restent éclairés. Annuler (Z) reprend un coup.' },
   { id: 'voeux', titre: 'Les vœux', cible: '#goals', attend: null,

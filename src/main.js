@@ -26,6 +26,8 @@ const hook = {
   score, total, fullScore, goalsDone, place, makeIsland, GOALS: ALL_GOALS, LEVELS,
   get hand() { return etat.hand; }, set sel(/** @type {number} */ v) { etat.sel = v; }, get hour() { return etat.hour; }, get spec() { return etat.spec; },
   get save() { return save; }, get running() { return loopRunning(); },
+  /** État du son (running, suspended…), ou null s'il n'a jamais été lancé. */ get audio() { return etat.AC ? etat.AC.state : null; },
+  /** Case du curseur clavier, -1 sans curseur. */ get cursor() { return etat.kbd ? etat.hover : -1; },
   /** @param {string} id */ playLevel(id) { start(levelSpec(id)); },
   /** @type {number|undefined} */ art: undefined,
 };

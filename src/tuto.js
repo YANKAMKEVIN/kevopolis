@@ -5,6 +5,7 @@
 import { STEPS, advance, counter, nextLabel } from './tutosteps.js';
 import { save, persist } from './save.js';
 import { $, btn } from './util.js';
+import { openPanel } from './panels.js';
 
 /** Étape en cours, -1 quand la bulle est fermée. */
 let step = -1;
@@ -52,4 +53,4 @@ export function tutoEvent(ev) {
 
 btn('tutoNext').onclick = () => tutoEvent('suivant');
 btn('tutoSkip').onclick = () => endTuto();
-addEventListener('keydown', e => { if (e.key === 'Escape' && step >= 0) { e.preventDefault(); endTuto(); } });
+addEventListener('keydown', e => { if (e.key === 'Escape' && step >= 0 && !openPanel()) { e.preventDefault(); endTuto(); } });

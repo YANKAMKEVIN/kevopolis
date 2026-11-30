@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#0b1029">
 <meta name="description" content="Une île. Une journée. Une ville qui s'allume. Petit jeu de construction de ville, île du jour et archipel de douze îles.">
 <title>Kevopolis</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/outfit-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="c" aria-label="Plateau de l'île"></canvas>
+<canvas id="c" tabindex="0" role="application" aria-roledescription="plateau" aria-label="Plateau de l'île : flèches pour choisir une case, Entrée pour construire"></canvas>
+<p class="sr" id="annonce" aria-live="polite"></p>
 
 <div class="hud">
   <div class="brand">
@@ -32,7 +32,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <section class="tuto hide" id="tuto" role="dialog" aria-modal="false" aria-labelledby="tutoTitre" aria-describedby="tutoTxt">
   <div class="tuto-tete"><span class="tuto-n" id="tutoCount">1 / 4</span><h3 id="tutoTitre">Tutoriel</h3></div>
@@ -53,7 +53,7 @@
   </div>
 </div>
 
-<div class="ov titre" id="intro">
+<div class="ov titre" id="intro" role="dialog" aria-modal="true" aria-label="Accueil">
   <div class="panel">
     <h2>Kevopolis</h2>
     <p class="lead">Une île. Une journée. Une ville qui s'allume.</p>
@@ -70,7 +70,7 @@
   </div>
 </div>
 
-<div class="ov hide" id="archi">
+<div class="ov hide" id="archi" role="dialog" aria-modal="true" aria-label="L'archipel">
   <div class="panel wide">
     <h2>L'archipel</h2>
     <p class="lead"><b id="archiStars">0 ★</b> · douze îles, chacune sa forme, son sac et ses vœux. Les étoiles ouvrent les suivantes.</p>
@@ -81,7 +81,7 @@
   </div>
 </div>
 
-<div class="ov hide" id="end">
+<div class="ov hide" id="end" role="dialog" aria-modal="true" aria-labelledby="endTitle">
   <div class="panel">
     <h2 id="endTitle">Minuit</h2>
     <div class="big" id="endScore">0</div>

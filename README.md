@@ -44,7 +44,12 @@ Seules les cases qui se touchent par un côté sont voisines. Les bois déjà pr
 
 ## Raccourcis clavier
 
-`1` `2` `3` pour choisir une carte, `R` pour une nouvelle main, `Z` pour annuler, `Échap` pour passer le tutoriel.
+`1` `2` `3` pour choisir une carte, les **flèches** pour promener un curseur sur l'île (la case et les habitants
+gagnés sont lus par les lecteurs d'écran), `Entrée` ou `Espace` pour construire, `R` pour une nouvelle main, `Z` pour annuler,
+`Échap` pour passer le tutoriel, fermer l'archipel ou reprendre la partie depuis les règles.
+
+Une partie entière se joue sans souris : le focus entre dans le panneau qui s'ouvre (accueil, archipel, écran de fin),
+les panneaux cachés et le jeu derrière un panneau ouvert ne le reçoivent jamais (`inert`).
 
 ## Lancer le jeu
 
@@ -58,7 +63,7 @@ npm start          # puis ouvrir http://localhost:8000
 
 ## Technique
 
-Version 1.3.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
+Version 1.4.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
 Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` + JSDoc, `noImplicitAny`,
 `noUnusedParameters`…, `npm run types`) ; les types partagés sont dans `src/types.js`.
 
@@ -74,9 +79,10 @@ Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` +
 | `src/sharecard.js`, `src/share.js` | Carte de partage : cadrage, dessin, nom de fichier, partage ou téléchargement (sans DOM), puis branchement sur l'écran. |
 | `src/save.js` | Sauvegarde versionnée et migrations. |
 | `src/state.js`, `src/types.js` | État partagé, types. |
-| `src/render/` | `view.js` (canvas, cadrage, case sous le doigt), `frame.js` (boucle d'affichage), `draw.js` (bâtiments), `icons.js` (cartes, miniatures d'îles). |
+| `src/render/` | `view.js` (canvas, cadrage, case sous le doigt), `frame.js` (boucle d'affichage), `draw.js` (bâtiments), `lights.js` (lumières de la nuit), `icons.js` (cartes, miniatures d'îles). |
 | `src/ui.js`, `src/menu.js`, `src/endscreen.js` | Interface en jeu, accueil et archipel, écran de fin. |
 | `src/input.js`, `src/audio.js`, `src/art.js` | Souris/doigt/clavier, sons, visuels peints. |
+| `src/cursor.js`, `src/panels.js` | Curseur clavier sur l'île et ses annonces (sans DOM) ; focus et `inert` des panneaux. |
 
 Téléphone : devicePixelRatio plafonné à 2, ordre des cases, reflets, scores et aperçu mis en cache
 (recalculés seulement quand l'île change), halo flouté calculé une fois, boucle d'affichage arrêtée quand l'onglet est caché.
@@ -106,17 +112,18 @@ L'ancien format (`kevo-mute` et `kevo-best-<île>`) est repris automatiquement u
 ```bash
 npm ci
 npx playwright install chromium
-npm test            # types + unitaires + fumée + partie complète ; captures dans test-results/
+npm test            # types + unitaires + fumée + partie complète + performance ; captures dans test-results/
 ```
 
-- `npm run unit` (119 tests) : score de chaque bâtiment et ses cas limites (bords, lagon, diagonales, bois), les 14 vœux
+- `npm run unit` (127 tests) : score de chaque bâtiment et ses cas limites (bords, lagon, diagonales, bois), les 14 vœux
   au seuil et juste en dessous, chaque forme d'île (taille, d'un seul tenant, bois, sac), l'île d'origine inchangée,
   les 12 îles de l'archipel (valides, jouables, calibrées, ouverture), l'île du jour (date locale, série, semaine),
-  la partie (poser, nouvelle main, annuler, minuit, meilleur coup), le bilan de fin, le tutoriel (enchaînement des étapes),
+  la partie (poser, nouvelle main, annuler, minuit, meilleur coup), le bilan de fin, le tutoriel (enchaînement des étapes), le curseur clavier (flèches, mer sautée, annonces),
   la carte de partage (cadrage, nom de fichier, partage ou téléchargement, contenu), les visuels, la sauvegarde (v1 → v2 → v3, abîmée,
   trop récente, stockage plein ou bloqué, 300 textes au hasard), et des garde-fous de structure (fichiers < 400 lignes).
 - `npm run smoke` : le jeu joue tout seul sur ordinateur, iPhone SE et Pixel 7 couché ; échoue sur toute erreur console, un bouton hors écran, une page qui déborde ou une chute d'images/s.
-- `npm run partie` (58 vérifications) : l'île du jour jouée jusqu'à minuit en vrais clics (tutoriel ouvert), écran de fin complet, image du score téléchargée (PNG 1080×1350, ville dessinée), record et son retrouvés après rechargement, archipel peint puis une île et l'île suivante, boucle arrêtée onglet caché, ancien format, sauvegarde abîmée ; le tutoriel au clavier seul (Entrée, touches 1-3, Échap, « Revoir le tutoriel ») ; puis sur iPhone SE : tutoriel passé au doigt, archipel, partie au doigt, partage natif de l'image et partage annulé.
+- `npm run partie` (83 vérifications) : police embarquée et aucune requête hors du jeu ; l'île du jour jouée jusqu'à minuit en vrais clics (tutoriel ouvert), écran de fin complet, image du score téléchargée (PNG 1080×1350, ville dessinée), record et son retrouvés après rechargement, archipel peint puis une île et l'île suivante, boucle arrêtée onglet caché, ancien format, sauvegarde abîmée ; le tutoriel au clavier seul (Entrée, touches 1-3, Échap, « Revoir le tutoriel ») ; puis sur iPhone SE : tutoriel passé au doigt, archipel, partie au doigt, partage natif de l'image et partage annulé, cibles d'au moins 44 px ; une partie entière au clavier seul (focus dans les panneaux, panneaux cachés jamais atteints, Échap, curseur aux flèches, écran de fin), clic droit sans effet, son en veille onglet caché, mouvements réduits.
+- `npm run perf` : ville finie la nuit, mémoire créée par image (seuil 30 Ko, ~18 Ko mesurés, ~75 Ko avant la passe 3), temps de dessin d'une image (ordinateur, téléphone ralenti ×4) et images/s sur téléphone ralenti.
 - Ports des serveurs de test tirés entre 5200 et 5999 ; les tests vérifient que la page servie est bien Kevopolis.
 
 La CI GitHub (`.github/workflows/tests.yml`) lance tout sur chaque PR et bloque en cas d'échec. GitHub Pages publie directement la branche `main` (fichier `.nojekyll`).

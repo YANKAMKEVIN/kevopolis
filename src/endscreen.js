@@ -59,6 +59,7 @@ export function showEnd() {
   if (nx) { nextB.textContent = `Île suivante : ${nx.nom}`; nextB.onclick = () => start(levelSpec(nx.id)); }
   btn('toArchi').classList.toggle('hide', spec.mode !== 'archipel');
   if (opened.length) setTimeout(() => toast(`Nouvelle île ouverte : ${opened.map(l => l.nom).join(', ')}`), 900);
+  $('intro').classList.add('hide'); $('archi').classList.add('hide'); etat.mode = null;
   $('end').classList.remove('hide'); chord(); renderDailyInfo();
   btn('copy').onclick = () => {
     const txt = shareText(etat.label, s, st);
