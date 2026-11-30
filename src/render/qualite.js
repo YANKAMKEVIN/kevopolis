@@ -7,7 +7,7 @@ export const PALIERS = [2, 1.5, 1, 0.75];
 /** Image moyenne plus lente que ça (ms) sur une fenêtre : on descend d'un palier. */
 export const LENT_MS = 40;
 /** Nombre d'images par fenêtre de mesure. */
-export const FENETRE = 30;
+export const FENETRE = 20;
 /** Au-delà (ms), l'image ne compte pas : retour d'arrière-plan, onglet ralenti. */
 const IGNORE_MS = 250;
 

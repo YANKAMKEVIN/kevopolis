@@ -94,6 +94,13 @@ try {
   check(heure === 8, `l'horloge a avancé de deux heures (${heure} h)`);
   await sleep(800);
   await shot('3-partie');
+  // Le téléphone règle seul sa résolution (render/qualite.js) : on mesure une fois qu'elle ne bouge plus.
+  for (let t = 0, dpr = 0, stable = 0; t < 60 && stable < 2; t += 4) {
+    const d = await page.evaluate(() => window.__kevo.dpr);
+    stable = d === dpr ? stable + 1 : 0;
+    dpr = d;
+    await sleep(4000);
+  }
   const fps = await measureFps(page);
   check(fps >= MIN_FPS, `cadence sur l'île : ${fps.toFixed(0)} images/s, résolution ${await page.evaluate(() => window.__kevo.dpr)} (minimum ${MIN_FPS} sur l'émulateur)`);
 

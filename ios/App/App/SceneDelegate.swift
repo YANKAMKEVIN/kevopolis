@@ -9,7 +9,7 @@ import Capacitor
 /// - arrière-plan et retour au premier plan envoyés au jeu (« kevpause », « kevreprise »).
 class KevViewController: CAPBridgeViewController {
     override var prefersStatusBarHidden: Bool { true }
-    override var prefersHomeIndicatorAutoHidden: Bool { true }
+    // Indicateur d'accueil discret : réglé par le module SystemBars de Capacitor (« hidden » dans capacitor.config.json).
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .bottom }
 
     override func viewDidLoad() {

@@ -38,7 +38,11 @@ test('contrôleur de jeu : barre d\'état masquée, geste du bas différé, glis
   const swift = read('ios/App/App/SceneDelegate.swift');
   assert.match(swift, /class KevViewController: CAPBridgeViewController/);
   assert.match(swift, /rootViewController = KevViewController\(\)/);
-  for (const m of ['prefersStatusBarHidden', 'prefersHomeIndicatorAutoHidden', 'preferredScreenEdgesDeferringSystemGestures', 'UIScreenEdgePanGestureRecognizer', 'kevretour', 'kevpause', 'kevreprise']) assert.ok(swift.includes(m), m);
+  for (const m of ['prefersStatusBarHidden', 'preferredScreenEdgesDeferringSystemGestures', 'UIScreenEdgePanGestureRecognizer', 'kevretour', 'kevpause', 'kevreprise']) assert.ok(swift.includes(m), m);
+  // Capacitor fixe déjà l'indicateur d'accueil (propriété non surchargeable hors de son module : Xcode refuse) ;
+  // il le masque grâce au module SystemBars.
+  assert.doesNotMatch(swift, /override var prefersHomeIndicatorAutoHidden/);
+  assert.equal(JSON.parse(read('capacitor.config.json')).plugins.SystemBars.hidden, true);
 });
 
 test('icône App Store : 1024 px, carrée, sans transparence', async () => {
