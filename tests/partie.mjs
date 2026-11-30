@@ -188,11 +188,14 @@ try {
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   const save = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
+  const ailleurs = []; page.on('request', r => { if (!r.url().startsWith(`http://127.0.0.1:${PORT}/`) && !/^(data|blob):/.test(r.url())) ailleurs.push(r.url()); });
 
   await page.goto(URL);
   if (await page.title() !== 'Kevopolis') throw new Error(`la page servie n'est pas Kevopolis (« ${await page.title()} »)`);
   check(/^v\d+\.\d+\.\d+$/.test(await page.locator('#ver').innerText()), 'numéro de version sur l\'accueil');
   await page.waitForFunction(() => __kevo.art !== undefined, null, { timeout: 10000 });
+  check(await page.evaluate(async () => { await document.fonts.ready; return document.fonts.check('700 16px Outfit') && [...document.fonts].some(f => f.family === 'Outfit' && f.status === 'loaded'); }),
+    'police Outfit embarquée et chargée');
   check(await page.evaluate(() => __kevo.art) === 9, 'les 9 visuels peints sont chargés (titre, 6 cartes, fond et motifs de l\'archipel)');
   check((await page.locator('#intro').evaluate(e => getComputedStyle(e).backgroundImage)).includes('titre.webp'), 'tableau peint sous l\'accueil');
   await page.click('#playDaily');
@@ -273,6 +276,7 @@ try {
   await page.reload();
   await page.click('#playDaily');
   check(await page.evaluate(k => localStorage.getItem(k + '.abimee'), KEY) === '{abîmée', 'sauvegarde abîmée mise de côté, le jeu démarre');
+  check(ailleurs.length === 0, `aucune requête vers un autre site (police, images : tout est servi par le jeu)${ailleurs.length ? ' : ' + ailleurs.slice(0, 2).join(' ') : ''}`);
   check(errors.length === 0, `aucune erreur console${errors.length ? ' : ' + errors.slice(0, 3).join(' | ') : ''}`);
   await page.close();
 
