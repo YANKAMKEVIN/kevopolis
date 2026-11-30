@@ -28,7 +28,7 @@ jobs:
       - run: npm run unit
 
   navigateur:
-    name: Fumée (ordinateur, iPhone SE, Pixel 7) et parties complètes (jour, archipel)
+    name: Fumée (ordinateur, iPhone SE, Pixel 7), parties complètes (jour, archipel, clavier seul) et performance
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -40,6 +40,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run smoke
       - run: npm run partie
+      - run: npm run perf
       - name: Captures
         if: always()
         uses: actions/upload-artifact@v4

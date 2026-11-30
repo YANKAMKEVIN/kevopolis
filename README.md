@@ -79,7 +79,7 @@ Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` +
 | `src/sharecard.js`, `src/share.js` | Carte de partage : cadrage, dessin, nom de fichier, partage ou téléchargement (sans DOM), puis branchement sur l'écran. |
 | `src/save.js` | Sauvegarde versionnée et migrations. |
 | `src/state.js`, `src/types.js` | État partagé, types. |
-| `src/render/` | `view.js` (canvas, cadrage, case sous le doigt), `frame.js` (boucle d'affichage), `draw.js` (bâtiments), `icons.js` (cartes, miniatures d'îles). |
+| `src/render/` | `view.js` (canvas, cadrage, case sous le doigt), `frame.js` (boucle d'affichage), `draw.js` (bâtiments), `lights.js` (lumières de la nuit), `icons.js` (cartes, miniatures d'îles). |
 | `src/ui.js`, `src/menu.js`, `src/endscreen.js` | Interface en jeu, accueil et archipel, écran de fin. |
 | `src/input.js`, `src/audio.js`, `src/art.js` | Souris/doigt/clavier, sons, visuels peints. |
 | `src/cursor.js`, `src/panels.js` | Curseur clavier sur l'île et ses annonces (sans DOM) ; focus et `inert` des panneaux. |

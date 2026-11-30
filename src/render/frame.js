@@ -1,14 +1,16 @@
 // @ts-check
 /** La boucle d'affichage : ciel selon l'heure, halo d'eau, île, bâtiments, lumières, chiffres flottants.
  * Pensée pour le téléphone : rien de recalculé qui n'a pas changé (ordre des cases, reflets, scores,
- * aperçu, halo flouté), et la boucle s'arrête quand l'onglet est caché. */
+ * aperçu, halo flouté, dégradé du ciel), aucun objet créé à chaque image une fois la partie lancée
+ * (points, lumières, fumée et textes réutilisés ; mesuré par tests/perf.mjs), et la boucle s'arrête quand l'onglet est caché. */
 import { N, clamp, rng, score } from '../rules.js';
 import { etat } from '../state.js';
-import { building, mix, pen, pill, poly, swap, tileTop } from './draw.js';
-import { cellXY } from './view.js';
+import { building, diamond, mix, pen, pill, quad, shade, signed, swap, tileTop } from './draw.js';
+import { LIGHTS, drawLights } from './lights.js';
+import { XY, cellXY } from './view.js';
 
 /** Ordre de dessin des cases, du fond vers l'avant (ne dépend que de N). */
-const ORDER = [...Array(N * N).keys()].sort((a, b) => ((a % N) + ((a / N) | 0)) - ((b % N) + ((b / N) | 0)) || (a % N) - (b % N));
+const ORDER = Int32Array.from([...Array(N * N).keys()].sort((a, b) => ((a % N) + ((a / N) | 0)) - ((b % N) + ((b / N) | 0)) || (a % N) - (b % N)));
 /** Reflets sur la mer : position, vitesse, longueur tirées une fois pour toutes. */
 const RIPPLES = Array.from({ length: 36 }, (_, k) => { const r = rng(k * 977 + 3); return { x: r(), v: r() + .3, y: r(), l: 10 + r() * 30 }; });
 
@@ -40,38 +42,53 @@ function happyCells() {
   if (happyRev !== etat.rev) { happyRev = etat.rev; happy = etat.G.cells.map((_c, i) => score(etat.G, i) > 0); }
   return happy;
 }
-let prevKey = '';
+let prevRev = -1, prevI = -1, prevType = '';
 /** @type {{i:number,diff:number[],tot:number}|null} */
 let prevCache = null;
 /** Aperçu du coup sous le curseur : gains et pertes de chaque case ; recalculé seulement si la case, la carte ou l'île change. */
 function preview() {
   const i = etat.hover, type = etat.hand[etat.sel];
   if (etat.over || i < 0 || !type || !etat.G.cells[i].land || etat.G.cells[i].type) return null;
-  const key = etat.rev + '|' + i + '|' + type;
-  if (key !== prevKey) {
-    prevKey = key;
+  if (prevRev !== etat.rev || prevI !== i || prevType !== type) {
+    prevRev = etat.rev; prevI = i; prevType = type;
     const before = etat.G.cells.map((_c, k) => score(etat.G, k)); etat.G.cells[i].type = type;
     const after = etat.G.cells.map((_c, k) => score(etat.G, k)); etat.G.cells[i].type = null;
     prevCache = { i, diff: after.map((v, k) => v - before[k]), tot: after.reduce((a, b) => a + b, 0) - before.reduce((a, b) => a + b, 0) };
   }
   return prevCache;
 }
+/** Ce qui fait changer le halo : l'île, la taille de l'écran, le cadrage. */
+const HALO_KEY = { seed: '', W: 0, H: 0, DPR: 0, TW: 0, OX: 0, OY: 0 };
 /** Le halo d'eau peu profonde, flouté, ne change qu'avec l'île ou la taille de l'écran : calculé une fois puis recopié. */
 function halo() {
-  const hk = [etat.G.seedStr, etat.W, etat.H, etat.DPR, etat.TW, etat.OX, etat.OY].join();
-  if (etat.haloKey !== hk) {
-    etat.haloKey = hk; const hc0 = etat.haloC = etat.haloC || document.createElement('canvas');
+  const k = HALO_KEY;
+  if (k.seed !== etat.G.seedStr || k.W !== etat.W || k.H !== etat.H || k.DPR !== etat.DPR || k.TW !== etat.TW || k.OX !== etat.OX || k.OY !== etat.OY) {
+    k.seed = etat.G.seedStr; k.W = etat.W; k.H = etat.H; k.DPR = etat.DPR; k.TW = etat.TW; k.OX = etat.OX; k.OY = etat.OY; const hc0 = etat.haloC = etat.haloC || document.createElement('canvas');
     hc0.width = etat.W * etat.DPR; hc0.height = etat.H * etat.DPR;
     const raw = document.createElement('canvas'); raw.width = hc0.width; raw.height = hc0.height;
     const rc = /** @type {CanvasRenderingContext2D} */ (raw.getContext('2d'));
     swap(rc, () => {
       rc.setTransform(etat.DPR, 0, 0, etat.DPR, 0, 0);
-      for (const i of ORDER) { if (!etat.G.cells[i].land) continue; const [x, y] = cellXY(i); const hw = etat.TW / 2 * 1.25, hh = etat.TH / 2 * 1.25, o = etat.TH * .4; poly([[x, y - hh + o], [x + hw, y + o], [x, y + hh + o], [x - hw, y + o]], 'rgba(255,255,255,.22)'); }
+      for (const i of ORDER) { if (!etat.G.cells[i].land) continue; cellXY(i); const hw = etat.TW / 2 * 1.25, hh = etat.TH / 2 * 1.25, o = etat.TH * .4; diamond(XY[0], XY[1] + o, hw, hh, 'rgba(255,255,255,.22)'); }
     });
     const hc = /** @type {CanvasRenderingContext2D} */ (hc0.getContext('2d')); hc.clearRect(0, 0, hc0.width, hc0.height);
     hc.filter = 'blur(' + Math.round(etat.TW * .25 * etat.DPR) + 'px)'; hc.drawImage(raw, 0, 0); hc.filter = 'none';
   }
   const ctx = pen.ctx; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); if (etat.haloC) ctx.drawImage(etat.haloC, 0, 0); ctx.restore();
+}
+/** Ciel de l'image : recalculé (couleurs et dégradé) seulement quand l'heure affichée bouge
+ * d'au moins 1/2000 d'heure ou que la hauteur de l'écran change ; sinon rien n'est recréé. */
+/** @type {{q:number,H:number,amb:string,bg:CanvasGradient|string}} */
+const SKY_NOW = { q: NaN, H: 0, amb: '', bg: '' };
+/** @param {CanvasRenderingContext2D} ctx */
+function skyNow(ctx) {
+  const q = Math.round(etat.dispHour * 2000);
+  if (q !== SKY_NOW.q || etat.H !== SKY_NOW.H) {
+    const [sTop, sBot, amb] = sky(etat.dispHour);
+    const bg = ctx.createLinearGradient(0, 0, 0, etat.H); bg.addColorStop(0, sTop); bg.addColorStop(1, sBot);
+    SKY_NOW.q = q; SKY_NOW.H = etat.H; SKY_NOW.amb = amb; SKY_NOW.bg = bg;
+  }
+  return SKY_NOW;
 }
 /** @param {number} x */
 function easeBack(x) { const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
@@ -81,11 +98,11 @@ export function draw(now) {
   const ctx = pen.ctx;
   const dt = Math.min(.05, Math.max(0, (now - etat.last) / 1000)); etat.last = now; const t = now / 1000;
   etat.dispHour += (etat.hour - etat.dispHour) * Math.min(1, dt * 2.2);
-  const [sTop, sBot, amb] = sky(etat.dispHour);
+  const S = skyNow(ctx);
   const night = clamp((etat.dispHour - 18.6) / 2.6, 0, 1);
   ctx.setTransform(etat.DPR, 0, 0, etat.DPR, 0, 0);
   // mer et reflets
-  const bg = ctx.createLinearGradient(0, 0, 0, etat.H); bg.addColorStop(0, sTop); bg.addColorStop(1, sBot); ctx.fillStyle = bg; ctx.fillRect(0, 0, etat.W, etat.H);
+  ctx.fillStyle = S.bg; ctx.fillRect(0, 0, etat.W, etat.H);
   ctx.save(); ctx.strokeStyle = night > .5 ? '#c8d2ff' : '#ffffff'; ctx.lineWidth = 1.2; ctx.beginPath();
   for (let k = 0; k < RIPPLES.length; k++) {
     const R = RIPPLES[k], px = (R.x * etat.W + t * 6 * R.v) % (etat.W + 80) - 40, py = R.y * etat.H;
@@ -93,62 +110,76 @@ export function draw(now) {
   }
   ctx.restore();
   if (!etat.G) return;
-  etat.LIGHTS.length = 0;
+  LIGHTS.n = 0;
   halo();
   const prev = preview(), hap = happyCells();
   const D = etat.TH * .55, hw = etat.TW / 2, hh = etat.TH / 2;
-  for (const i of ORDER) {
-    const c = etat.G.cells[i]; if (!c.land) continue;
-    const [x, y] = cellXY(i);
-    poly([[x - hw, y], [x, y + hh], [x, y + hh + D], [x - hw, y + D]], '#c8b28e'); // socle
-    poly([[x, y + hh], [x + hw, y], [x + hw, y + D], [x, y + hh + D]], '#a8916f');
+  for (let o = 0; o < ORDER.length; o++) {
+    const i = ORDER[o], c = etat.G.cells[i]; if (!c.land) continue;
+    cellXY(i); const x = XY[0], y = XY[1];
+    quad(x - hw, y, x, y + hh, x, y + hh + D, x - hw, y + D, '#c8b28e'); // socle
+    quad(x, y + hh, x + hw, y, x + hw, y + D, x, y + hh + D, '#a8916f');
     let top = tileTop(c.type);
-    if (prev && prev.i === i) top = mix(top, '#ffffff', .45);
-    poly([[x, y - hh], [x + hw, y], [x, y + hh], [x - hw, y]], top);
+    if (prev && prev.i === i) top = shade(top, .45);
+    diamond(x, y, hw, hh, top);
     ctx.strokeStyle = 'rgba(120,95,60,.16)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - hw, y); ctx.lineTo(x, y - hh); ctx.lineTo(x + hw, y); ctx.stroke();
     if (etat.kbd && etat.hover === i && !etat.over) cursor(i, t);
     if (c.type) {
       const age = (now - c.born) / 500, g = c.born ? easeBack(clamp(age, 0, 1)) : 1;
       building(c.type, x, y, hw, g, hap[i], night, t, i);
-      if (c.type === 'atelier' && g >= 1 && Math.random() < dt * 1.6) etat.puffs.push({ i, age: 0, dx: Math.random() * .1 });
+      if (c.type === 'atelier' && g >= 1 && Math.random() < dt * 1.6) puff(i);
     } else if (prev && prev.i === i) {
       const ty = etat.hand[etat.sel];
       if (ty) { ctx.save(); ctx.globalAlpha = .6 + .15 * Math.sin(t * 5); building(ty, x, y, hw, 1, false, 0, t, i); ctx.restore(); }
     }
   }
-  // fumée
-  etat.puffs = etat.puffs.filter(p => (p.age += dt) < 2.2 && etat.G.cells[p.i].type === 'atelier');
-  for (const p of etat.puffs) { const [x, y] = cellXY(p.i); const s = etat.TW / 2; const px = x + s * .21 + p.age * s * .22 + p.dx * s, py = y - s * 1.02 - p.age * s * .32; ctx.fillStyle = `rgba(255,255,255,${.55 * (1 - p.age / 2.2)})`; ctx.beginPath(); ctx.arc(px, py, s * (.05 + p.age * .05), 0, 6.3); ctx.fill(); }
+  smoke(dt);
   // lumière ambiante
-  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = amb; ctx.fillRect(0, 0, etat.W, etat.H); ctx.restore();
-  if (night > 0) lights();
+  ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = S.amb; ctx.fillRect(0, 0, etat.W, etat.H); ctx.restore();
+  if (night > 0) drawLights(ctx, etat.TW);
   // chiffres d'aperçu et de gain
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (prev) {
-    prev.diff.forEach((d, i) => { if (!d || i === prev.i) return; const [x, y] = cellXY(i); pill(x, y - etat.TH * .9, (d > 0 ? '+' : '−') + Math.abs(d), d > 0 ? '#3aa76d' : '#d9534f', etat.TW * .2); });
-    const [x, y] = cellXY(prev.i); pill(x, y - etat.TW * .62, (prev.tot >= 0 ? '+' : '−') + Math.abs(prev.tot), prev.tot > 0 ? '#3aa76d' : prev.tot < 0 ? '#d9534f' : '#6b7280', etat.TW * .27);
+    for (let i = 0; i < prev.diff.length; i++) { const d = prev.diff[i]; if (!d || i === prev.i) continue; cellXY(i); pill(XY[0], XY[1] - etat.TH * .9, signed(d), d > 0 ? '#3aa76d' : '#d9534f', etat.TW * .2); }
+    cellXY(prev.i); pill(XY[0], XY[1] - etat.TW * .62, signed(prev.tot), prev.tot > 0 ? '#3aa76d' : prev.tot < 0 ? '#d9534f' : '#6b7280', etat.TW * .27);
   }
-  for (let k = fx.length - 1; k >= 0; k--) { const f = fx[k]; const a = (now - f.t0) / 1200; if (a > 1) { fx.splice(k, 1); continue; } const [x, y] = cellXY(f.i); ctx.globalAlpha = 1 - a * a; pill(x, y - etat.TW * .6 - a * etat.TW * .4, f.txt, f.col, etat.TW * .25); ctx.globalAlpha = 1; }
+  for (let k = fx.length - 1; k >= 0; k--) { const f = fx[k]; const a = (now - f.t0) / 1200; if (a > 1) { fx.splice(k, 1); continue; } cellXY(f.i); ctx.globalAlpha = 1 - a * a; pill(XY[0], XY[1] - etat.TW * .6 - a * etat.TW * .4, f.txt, f.col, etat.TW * .25); ctx.globalAlpha = 1; }
 }
 /** Curseur du clavier : un losange qui respire autour de la case. @param {number} i @param {number} t */
 function cursor(i, t) {
-  const ctx = pen.ctx, [x, y] = cellXY(i), hw = etat.TW / 2, hh = etat.TH / 2;
+  const ctx = pen.ctx, hw = etat.TW / 2, hh = etat.TH / 2; cellXY(i); const x = XY[0], y = XY[1];
   ctx.save(); ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(x, y - hh); ctx.lineTo(x + hw, y); ctx.lineTo(x, y + hh); ctx.lineTo(x - hw, y); ctx.closePath();
   ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 5; ctx.stroke();
   ctx.strokeStyle = '#ff8a5c'; ctx.globalAlpha = .85 + .15 * Math.sin(t * 4); ctx.lineWidth = 3; ctx.stroke();
   ctx.restore();
 }
-/** Fenêtres, halos et faisceaux des phares, la nuit. */
-function lights() {
-  const ctx = pen.ctx; ctx.save();
-  for (const L of etat.LIGHTS) {
-    if ('q' in L) { ctx.globalAlpha = L.a; ctx.shadowColor = '#ffcf6a'; ctx.shadowBlur = etat.TW * .18; poly(L.q, '#ffd98a'); }
-    else if ('dot' in L) { ctx.shadowBlur = 0; ctx.globalAlpha = L.a * .55; const gr = ctx.createRadialGradient(L.dot[0], L.dot[1], 0, L.dot[0], L.dot[1], L.r); gr.addColorStop(0, 'rgba(255,220,140,.9)'); gr.addColorStop(1, 'rgba(255,220,140,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(L.dot[0], L.dot[1], L.r, 0, 6.3); ctx.fill(); }
-    else { ctx.shadowBlur = 0; ctx.globalAlpha = L.a * .5; const [bx, by] = L.beam; const a = L.t * .9, len = etat.TW * 3.2, sp = .16; const gr = ctx.createRadialGradient(bx, by, 0, bx, by, len); gr.addColorStop(0, 'rgba(255,236,170,.9)'); gr.addColorStop(1, 'rgba(255,236,170,0)'); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx + Math.cos(a - sp) * len, by + Math.sin(a - sp) * len * .5); ctx.lineTo(bx + Math.cos(a + sp) * len, by + Math.sin(a + sp) * len * .5); ctx.closePath(); ctx.fill(); }
-  }
-  ctx.restore();
+// ---------- fumée des ateliers (réserve réutilisée) ----------
+/** @type {import('../state.js').Puff[]} */
+const PUFFS = [];
+let puffN = 0;
+/** Une bouffée de fumée part de l'atelier i. @param {number} i */
+function puff(i) {
+  if (puffN === PUFFS.length) PUFFS.push({ i: 0, age: 0, dx: 0 });
+  const p = PUFFS[puffN++]; p.i = i; p.age = 0; p.dx = Math.random() * .1;
 }
+/** Teintes de la fumée selon son âge (64 niveaux, calculées une fois). */
+const SMOKE = Array.from({ length: 65 }, (_, k) => `rgba(255,255,255,${.55 * (1 - k / 64)})`);
+/** Fait vieillir, compacte et dessine la fumée. @param {number} dt */
+function smoke(dt) {
+  const ctx = pen.ctx, s = etat.TW / 2; let n = 0;
+  for (let k = 0; k < puffN; k++) {
+    const p = PUFFS[k];
+    if ((p.age += dt) >= 2.2 || etat.G.cells[p.i].type !== 'atelier') continue;
+    if (n !== k) { const q = PUFFS[n]; PUFFS[n] = p; PUFFS[k] = q; }
+    n++;
+    cellXY(p.i); const px = XY[0] + s * .21 + p.age * s * .22 + p.dx * s, py = XY[1] - s * 1.02 - p.age * s * .32;
+    ctx.fillStyle = SMOKE[Math.round(p.age / 2.2 * 64)]; ctx.beginPath(); ctx.arc(px, py, s * (.05 + p.age * .05), 0, 6.3); ctx.fill();
+  }
+  puffN = n;
+}
+/** Oublie la fumée (nouvelle partie). */
+export function clearSmoke() { puffN = 0; }
 
 // ---------- boucle ----------
 let running = false;
