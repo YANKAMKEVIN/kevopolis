@@ -3,18 +3,12 @@
 // inaccessible. Réglages propres au jeu : tests/smoke.config.mjs.
 // Lancer : npm test   (serveur local démarré automatiquement)
 import { chromium, devices } from 'playwright';
-import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
-import { createServer } from 'node:net';
+import { demarrer } from './serveur.mjs';
 import cfg from './smoke.config.mjs';
 
-// port libre choisi par le système (plusieurs jeux peuvent tourner en même temps)
-// port libre tiré entre 5200 et 5999 (machine partagée : on évite les ports par défaut des autres jeux)
-const free = p => new Promise(res => { const s = createServer().once('error', () => res(false)).listen(p, '127.0.0.1', () => s.close(() => res(true))); });
-let PORT = 0;
-for (let k = 0; k < 50 && !PORT; k++) { const p = 5200 + Math.floor(Math.random() * 800); if (await free(p)) PORT = p; }
-if (!PORT) throw new Error('aucun port libre entre 5200 et 5999');
-const BASE = `http://127.0.0.1:${PORT}/${cfg.page || 'index.html'}`;
+// serveur lancé par le test, port tiré entre 5200 et 5999, page vérifiée (tests/serveur.mjs)
+const { URL: BASE, server } = await demarrer(cfg.page || 'index.html');
 const SHOTS = process.env.SMOKE_SHOTS || 'test-results';
 const PLAY_MS = Number(process.env.SMOKE_PLAY_MS || cfg.playMs || 20000);
 const PROFILES = [
@@ -24,22 +18,10 @@ const PROFILES = [
 ];
 const only = process.env.SMOKE_ONLY;
 
-const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const failures = [];
 const fail = (p, msg) => { failures.push(`[${p}] ${msg}`); console.log(`  ÉCHEC ${msg}`); };
 const ignored = t => (cfg.ignoreErrors || []).some(re => re.test(t));
-
-// attend que le serveur local accepte les connexions (simple essai TCP)
-async function waitServer() {
-  const { connect } = await import('node:net');
-  for (let i = 0; i < 100; i++) {
-    const ok = await new Promise(res => { const c = connect(PORT, '127.0.0.1', () => { c.end(); res(true); }); c.on('error', () => res(false)); });
-    if (ok) return;
-    await sleep(100);
-  }
-  throw new Error('serveur local injoignable');
-}
 
 // Chaque bouton visible doit pouvoir être amené à l'écran (défilement compris) et y tenir.
 async function checkButtons(page, p, step) {
@@ -101,7 +83,6 @@ async function fps(page, ms = 2000) {
 }
 
 try {
-  await waitServer();
   mkdirSync(SHOTS, { recursive: true });
   const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
   for (const prof of PROFILES) {

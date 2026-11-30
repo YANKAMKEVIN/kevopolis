@@ -6,26 +6,16 @@
 // Puis le tutoriel au clavier seul, et sur iPhone SE : tutoriel passé au doigt, archipel, partie au doigt, partage natif de l'image.
 // Lancer : npm run partie
 import { chromium, devices } from 'playwright';
-import { spawn } from 'node:child_process';
-import { createServer, connect } from 'node:net';
+import { demarrer } from './serveur.mjs';
 import { mkdirSync, readFileSync } from 'node:fs';
 import { moveCursor } from '../src/cursor.js';
 
-// port libre tiré entre 5200 et 5999 (machine partagée : on évite les ports par défaut des autres jeux)
-const free = p => new Promise(res => { const s = createServer().once('error', () => res(false)).listen(p, '127.0.0.1', () => s.close(() => res(true))); });
-let PORT = 0;
-for (let k = 0; k < 50 && !PORT; k++) { const p = 5200 + Math.floor(Math.random() * 800); if (await free(p)) PORT = p; }
-if (!PORT) throw new Error('aucun port libre entre 5200 et 5999');
-const URL = `http://127.0.0.1:${PORT}/index.html`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
 const OUT = process.env.SMOKE_SHOTS || 'test-results';
 const KEY = 'kevopolis.sauvegarde';
 mkdirSync(OUT, { recursive: true });
-const server = spawn('python3', ['-m', 'http.server', String(PORT), '--bind', '127.0.0.1'], { stdio: 'ignore' });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-for (let i = 0; i < 100; i++) {
-  const ok = await new Promise(res => { const c = connect(PORT, '127.0.0.1', () => { c.end(); res(true); }); c.on('error', () => res(false)); });
-  if (ok) break; await sleep(100);
-}
+// serveur lancé par le test, page vérifiée (tests/serveur.mjs)
+const { PORT, URL, server } = await demarrer();
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (!ok) fails.push(msg); };
 
@@ -315,9 +305,10 @@ try {
   const ctx = await browser.newContext({ ...devices['iPhone SE'] });
   // téléphone qui sait partager un fichier (Web Share API) : on retient ce qui est partagé
   await ctx.addInitScript(() => {
-    window.__partages = [];
+    window.__partages = []; window.__essais = 0;
     navigator.canShare = d => !!(d && d.files && d.files.length && d.files.every(f => f.type === 'image/png'));
     navigator.share = async d => {
+      window.__essais++;
       if (window.__annuler) throw new DOMException('annulé', 'AbortError');
       const f = d.files[0]; window.__partages.push({ name: f.name, type: f.type, size: f.size, text: d.text, sig: [...new Uint8Array(await f.slice(0, 8).arrayBuffer())] });
     };
@@ -348,15 +339,18 @@ try {
   check(m.coups === 18 && await ph.locator('#end:not(.hide)').count() === 1, `iPhone SE au doigt : partie complète (${m.coups} bâtiments)`);
   mini = await petites(ph);
   check(mini.length === 0, `iPhone SE : écran de fin, boutons d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
-  await ph.tap('#shareImg'); await sleep(800);
+  // l'image (1080×1350) peut mettre plus d'une seconde à se fabriquer sur une machine chargée : on attend le partage, pas un délai fixe
+  await ph.tap('#shareImg');
+  await ph.waitForFunction(() => window.__partages.length === 1 && document.getElementById('toast').textContent === 'Image partagée', null, { timeout: 10000 }).catch(() => {});
   const sh = await ph.evaluate(() => window.__partages);
   check(sh.length === 1 && sh[0].type === 'image/png' && sh[0].sig.join() === '137,80,78,71,13,10,26,10' && sh[0].size > 20000 && /^kevopolis-ile-.+-\d+\.png$/.test(sh[0].name) && /habitants/.test(sh[0].text),
     `iPhone SE : « Partager l'image » ouvre le partage du téléphone avec un PNG (${sh[0]?.name}, ${sh[0]?.size} octets)`);
   check((await ph.locator('#toast').innerText()) === 'Image partagée', 'iPhone SE : message « Image partagée »');
   await ph.evaluate(() => { window.__annuler = true; });
   let dlAnnule = false; ph.once('download', () => { dlAnnule = true; });
-  await ph.tap('#shareImg'); await sleep(800);
-  check(!dlAnnule && (await ph.evaluate(() => window.__partages.length)) === 1, 'iPhone SE : partage annulé, rien n\'est téléchargé');
+  await ph.tap('#shareImg');
+  await ph.waitForFunction(() => window.__essais === 2, null, { timeout: 10000 }).catch(() => {}); await sleep(500);
+  check(!dlAnnule && (await ph.evaluate(() => window.__essais)) === 2 && (await ph.evaluate(() => window.__partages.length)) === 1, 'iPhone SE : partage annulé, rien n\'est téléchargé');
   check(perr.length === 0, 'iPhone SE : aucune erreur');
 } finally { await browser.close(); server.kill(); }
 console.log(fails.length ? `\n${fails.length} échec(s).` : '\nPartie complète réussie.');

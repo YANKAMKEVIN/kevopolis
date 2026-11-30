@@ -11,6 +11,7 @@ import { startLoop, loopRunning } from './render/frame.js';
 import { dailySpec, drawRuleIcons, start, levelSpec } from './menu.js';
 import './endscreen.js';
 import './input.js';
+import './pad.js';
 import { ART_FILES, loadArt } from './art.js';
 import { save } from './save.js';
 import { initNatif, isNative } from './natif.js';
