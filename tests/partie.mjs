@@ -189,6 +189,18 @@ async function clavierSeul(browser) {
   check(seen.size === 1 && seen.has('end'), 'clavier : Tab reste dans l\'écran de fin');
   await page.focus('#again'); await page.keyboard.press('Enter'); await sleep(200);
   check(await page.evaluate(() => __kevo.hour) === 6 && await page.locator('#end').evaluate(e => e.classList.contains('hide')), 'clavier : Entrée sur « Rejouer » relance l\'île');
+  // mouvements réduits : un bâtiment posé est entier tout de suite (pas de rebond), la mer ne bouge plus
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const calme = await page.evaluate(async () => {
+    const { draw, fx } = await import('/src/render/frame.js'); const k = __kevo, c = document.getElementById('c');
+    const i = k.G.cells.findIndex(x => x.land && !x.type); k.place(i); fx.length = 0; // (le chiffre gagné s'efface, c'est voulu)
+    const t = performance.now(); draw(t); const a = c.getContext('2d').getImageData(0, 0, c.width, c.height).data.slice();
+    draw(t + 900); const b = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+    let n = 0; for (let j = 0; j < a.length; j += 4) if (Math.abs(a[j] - b[j]) + Math.abs(a[j + 1] - b[j + 1]) + Math.abs(a[j + 2] - b[j + 2]) > 30) n++;
+    k.G.cells[i].type = null; return n / (a.length / 4);
+  });
+  check(calme < .002, `mouvements réduits : rien ne bouge entre deux images à 0,9 s d'écart (${(calme * 100).toFixed(2)} % des pixels)`);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   check(errs.length === 0, 'clavier : aucune erreur');
   await page.context().close();
 }

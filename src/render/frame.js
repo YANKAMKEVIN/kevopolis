@@ -93,9 +93,12 @@ function skyNow(ctx) {
 /** @param {number} x */
 function easeBack(x) { const c1 = 1.7, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); }
 
+/** Mouvements réduits demandés par le système : mer immobile, bâtiments posés sans rebond, curseur fixe. */
+const CALM = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+
 /** Dessine une image. @param {number} now */
 export function draw(now) {
-  const ctx = pen.ctx;
+  const ctx = pen.ctx, calm = !!CALM && CALM.matches;
   const dt = Math.min(.05, Math.max(0, (now - etat.last) / 1000)); etat.last = now; const t = now / 1000;
   etat.dispHour += (etat.hour - etat.dispHour) * Math.min(1, dt * 2.2);
   const S = skyNow(ctx);
@@ -105,8 +108,8 @@ export function draw(now) {
   ctx.fillStyle = S.bg; ctx.fillRect(0, 0, etat.W, etat.H);
   ctx.save(); ctx.strokeStyle = night > .5 ? '#c8d2ff' : '#ffffff'; ctx.lineWidth = 1.2; ctx.beginPath();
   for (let k = 0; k < RIPPLES.length; k++) {
-    const R = RIPPLES[k], px = (R.x * etat.W + t * 6 * R.v) % (etat.W + 80) - 40, py = R.y * etat.H;
-    ctx.globalAlpha = Math.max(0, (.1 + .15 * Math.sin(t * 1.2 + k)) * (1 + night)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + R.l, py); ctx.stroke();
+    const R = RIPPLES[k], px = (R.x * etat.W + (calm ? 0 : t) * 6 * R.v) % (etat.W + 80) - 40, py = R.y * etat.H;
+    ctx.globalAlpha = Math.max(0, (.1 + .15 * Math.sin((calm ? 0 : t) * 1.2 + k)) * (1 + night)); ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + R.l, py); ctx.stroke();
   }
   ctx.restore();
   if (!etat.G) return;
@@ -125,7 +128,7 @@ export function draw(now) {
     ctx.strokeStyle = 'rgba(120,95,60,.16)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - hw, y); ctx.lineTo(x, y - hh); ctx.lineTo(x + hw, y); ctx.stroke();
     if (etat.kbd && etat.hover === i && !etat.over) cursor(i, t);
     if (c.type) {
-      const age = (now - c.born) / 500, g = c.born ? easeBack(clamp(age, 0, 1)) : 1;
+      const age = (now - c.born) / 500, g = c.born && !calm ? easeBack(clamp(age, 0, 1)) : 1;
       building(c.type, x, y, hw, g, hap[i], night, t, i);
       if (c.type === 'atelier' && g >= 1 && Math.random() < dt * 1.6) puff(i);
     } else if (prev && prev.i === i) {
@@ -151,7 +154,7 @@ function cursor(i, t) {
   ctx.save(); ctx.lineJoin = 'round';
   ctx.beginPath(); ctx.moveTo(x, y - hh); ctx.lineTo(x + hw, y); ctx.lineTo(x, y + hh); ctx.lineTo(x - hw, y); ctx.closePath();
   ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 5; ctx.stroke();
-  ctx.strokeStyle = '#ff8a5c'; ctx.globalAlpha = .85 + .15 * Math.sin(t * 4); ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = '#ff8a5c'; ctx.globalAlpha = CALM && CALM.matches ? 1 : .85 + .15 * Math.sin(t * 4); ctx.lineWidth = 3; ctx.stroke();
   ctx.restore();
 }
 // ---------- fumée des ateliers (réserve réutilisée) ----------
