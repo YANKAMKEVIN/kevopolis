@@ -16,7 +16,7 @@ const UP = JSON.parse(readFileSync(`${ROOT}capacitor.config.json`, 'utf8')).appI
 const OUT = process.env.SMOKE_SHOTS || 'tests/out';
 mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+const simctl = (...a) => execFileSync('xcrun', ['simctl', ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 256 * 1024 * 1024 });
 const fails = [];
 const check = (ok, msg) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (!ok) fails.push(msg); return ok; };
 
@@ -46,14 +46,29 @@ const lancer = () => {
   p.stderr.on('data', (d) => { journal += d; });
   return p;
 };
-const attendre = async (motif, ms) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (journal.includes(motif)) return true; await sleep(250); } return false; };
+// Journal enregistré du simulateur, relu régulièrement : il ne dépend pas du moment où « log stream » s'est rattaché.
+let archive = '';
+const relire = () => { try { archive = simctl('spawn', phone.udid, 'log', 'show', '--last', '15m', '--style', 'compact', '--predicate', 'process == "App"'); } catch { /* journal pas encore lisible */ } };
+const vu = (motif) => journal.includes(motif) || archive.includes(motif);
+const attendre = async (motif, ms) => {
+  const t0 = Date.now();
+  let lu = 0;
+  while (Date.now() - t0 < ms) {
+    if (vu(motif)) return true;
+    if (Date.now() - lu > 4000) { relire(); lu = Date.now(); continue; }
+    await sleep(250);
+  }
+  relire();
+  return vu(motif);
+};
 const capture = (nom) => simctl('io', phone.udid, 'screenshot', `${OUT}/ios-${nom}.png`);
 
 try {
   const t0 = Date.now();
   const app = lancer();
   check(await attendre(`${UP} natif prêt v${VERSION}`, 120000), `appli ouverte, pont natif prêt (« natif prêt v${VERSION} ») en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
-  check(journal.includes(`${UP} iOS : contrôleur prêt`), 'contrôleur plein écran (barre d\'état masquée, retour par glisser du bord gauche)');
+  relire();
+  check(vu(`${UP} iOS : contrôleur prêt`), 'contrôleur plein écran (barre d\'état masquée, retour par glisser du bord gauche)');
   await sleep(4000);
   capture('1-demarrage');
   // Arrière-plan : on ouvre Réglages par-dessus, puis on revient au jeu.
@@ -75,10 +90,10 @@ try {
   check(false, `exception : ${e.message}`);
 }
 flux.kill();
-writeFileSync(`${OUT}/ios-journal.txt`, journal);
+writeFileSync(`${OUT}/ios-journal.txt`, `${journal}\n--- journal enregistré ---\n${archive}`);
 if (fails.length) {
   // Diagnostic dans le journal de la CI : les fichiers joints ne sont pas toujours lisibles.
-  const utiles = journal.split('\n').filter((l) => !/User Defaults|BacklightServices|KeyWindow|EventDelivery/.test(l) && /natif|iOS :|Capacitor|⚡|error|Error|fault|crash|Terminat|exception/i.test(l));
+  const utiles = `${journal}\n${archive}`.split('\n').filter((l) => !/User Defaults|BacklightServices|KeyWindow|EventDelivery|TextInput|EmojiPreferences|cfprefsd/.test(l) && /natif|iOS :|Capacitor|⚡|error|Error|fault|crash|Terminat|exception/i.test(l));
   console.log(`\n--- journal de l'appli (${utiles.length} lignes utiles sur ${journal.split('\n').length}) ---\n${utiles.slice(-80).join('\n')}`);
   try {
     const dir = `${process.env.HOME}/Library/Logs/DiagnosticReports`;

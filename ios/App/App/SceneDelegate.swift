@@ -13,6 +13,8 @@ class KevViewController: CAPBridgeViewController {
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .bottom }
 
     override func viewDidLoad() {
+        // Journal ligne par ligne (sinon la console de Capacitor n'arrive qu'en fin de mémoire tampon).
+        setvbuf(stdout, nil, _IOLBF, 0)
         super.viewDidLoad()
         let bord = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(bordGauche(_:)))
         bord.edges = .left
