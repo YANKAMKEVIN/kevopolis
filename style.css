@@ -152,3 +152,9 @@ canvas.tuto-cible{animation:none}
 .sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* le plateau a le focus : le curseur dessiné sur l'île suffit, pas de cadre autour de tout l'écran */
 canvas#c:focus{outline:none}
+/* au doigt : toutes les cibles font au moins 44 × 44 px (recommandation d'accessibilité) */
+@media (pointer:coarse){
+ .ib{min-width:44px;height:44px}
+ .side .ib,.tuto-btns .ib,.ov .panel .btns .btn{height:44px}
+ .lien{display:inline-flex;align-items:center;min-height:44px}
+}

@@ -50,6 +50,12 @@ async function play(page, touch) {
   return { coups, ratés };
 }
 
+/** Boutons visibles de moins de 44 × 44 px (cible trop petite pour le doigt). */
+const petites = page => page.evaluate(() => [...document.querySelectorAll('button')]
+  .filter(b => b.offsetParent && !b.closest('.hide') && getComputedStyle(b).visibility !== 'hidden')
+  .map(b => { const r = b.getBoundingClientRect(); return `${b.id || b.className} ${Math.round(r.width)}×${Math.round(r.height)}`; })
+  .filter(t => { const [w, h] = t.split(' ').pop().split('×').map(Number); return w < 44 || h < 44; }));
+
 /** Taille d'un PNG lue dans son en-tête IHDR. @param {Buffer} b */
 const pngSize = b => b.length > 24 && b.readUInt32BE(0) === 0x89504e47 ? [b.readUInt32BE(16), b.readUInt32BE(20)] : null;
 
@@ -306,7 +312,11 @@ try {
   });
   const ph = await ctx.newPage(); const perr = []; ph.on('pageerror', e => perr.push(String(e)));
   await ph.goto(URL);
+  let mini = await petites(ph);
+  check(mini.length === 0, `iPhone SE : boutons de l'accueil d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
   await ph.tap('#playArchipel'); await sleep(700);
+  mini = await petites(ph);
+  check(mini.length === 0, `iPhone SE : îles de l'archipel d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
   const fitsW = await ph.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
   const back = await ph.locator('#archiBack').boundingBox();
   check(fitsW && back && back.y + back.height <= ph.viewportSize().height + 1, 'iPhone SE : archipel sans débordement, « Retour » à l\'écran');
@@ -316,12 +326,16 @@ try {
   const tb = await ph.locator('#tuto').boundingBox(), hb = await ph.locator('#hand .card').first().boundingBox();
   check(await ph.locator('#tuto').isVisible() && tb.y >= 0 && tb.x >= 0 && tb.x + tb.width <= 321 && tb.y + tb.height < hb.y,
     'iPhone SE : bulle du tutoriel à l\'écran, au-dessus des cartes');
+  mini = await petites(ph);
+  check(mini.length === 0, `iPhone SE : en partie (outils, cartes, tutoriel), cibles d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
   await ph.tap('#tutoSkip');
   check(!(await ph.locator('#tuto').isVisible()) && (await ph.evaluate(k => JSON.parse(localStorage.getItem(k)).tuto, KEY)) === true, 'iPhone SE : « Passer » au doigt ferme le tutoriel pour de bon');
   const m = await play(ph, true);
   await ph.waitForSelector('#end:not(.hide)', { timeout: 6000 }).catch(() => {});
   await ph.screenshot({ path: `${OUT}/partie-3-iphone-se.png` });
   check(m.coups === 18 && await ph.locator('#end:not(.hide)').count() === 1, `iPhone SE au doigt : partie complète (${m.coups} bâtiments)`);
+  mini = await petites(ph);
+  check(mini.length === 0, `iPhone SE : écran de fin, boutons d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
   await ph.tap('#shareImg'); await sleep(800);
   const sh = await ph.evaluate(() => window.__partages);
   check(sh.length === 1 && sh[0].type === 'image/png' && sh[0].sig.join() === '137,80,78,71,13,10,26,10' && sh[0].size > 20000 && /^kevopolis-ile-.+-\d+\.png$/.test(sh[0].name) && /habitants/.test(sh[0].text),
