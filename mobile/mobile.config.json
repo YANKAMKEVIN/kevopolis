@@ -1,0 +1,10 @@
+{
+  "$comment": "Kit mobile : fichiers du jeu embarqués dans l'appli et sources de l'icône. appId et nom : capacitor.config.json.",
+  "web": ["index.html", "style.css", "src", "art", "fonts"],
+  "icon": {
+    "background": "art/titre.webp",
+    "backgroundCrop": { "left": 1060, "top": 380, "width": 680, "height": 680 },
+    "color": "#0b1029",
+    "glow": "#ffd27a"
+  }
+}

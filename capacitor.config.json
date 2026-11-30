@@ -1,0 +1,18 @@
+{
+  "appId": "dev.kevin.kevopolis",
+  "appName": "Kevopolis",
+  "webDir": "mobile/www",
+  "backgroundColor": "#0b1029",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#0b1029",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "disable",
+      "hidden": true
+    }
+  }
+}
