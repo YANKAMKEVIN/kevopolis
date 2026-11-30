@@ -151,8 +151,14 @@ async function clavierSeul(browser) {
   const free = await page.evaluate(() => { const k = __kevo, G = k.G, N = 7; const i = G.cells.findIndex(c => c.land && !c.type); const x = i % N, y = (i / N) | 0; const { OX, OY, TW, TH } = k.geo; return { mx: OX + (x - y) * TW / 2, my: OY + (x + y + 1) * TH / 2 }; });
   await page.mouse.click(free.mx, free.my, { button: 'right' });
   check(await page.evaluate(() => __kevo.hour) === 6, 'clic droit sur l\'île : aucun bâtiment posé');
+  // Tab jusqu'au plateau : le curseur apparaît aussitôt, sur une case annoncée
+  await page.focus('#snd'); await page.keyboard.press('Shift+Tab');
+  const surPlateau = await page.evaluate(() => ({ id: document.activeElement?.id, cur: __kevo.cursor }));
+  check(surPlateau.id === 'c' && surPlateau.cur >= 0 && /^[A-G][1-7] : /.test(await page.locator('#annonce').innerText()),
+    `clavier : Maj+Tab amène sur le plateau, le curseur apparaît et la case est annoncée (${JSON.stringify(surPlateau)})`);
+  check(await page.getAttribute('#hand .card.sel', 'aria-pressed') === 'true' && await page.locator('#hand .card[aria-pressed=false]').count() === 2 && await page.getAttribute('#toast', 'role') === 'status',
+    'lecteurs d\'écran : carte choisie signalée (aria-pressed), messages annoncés (role=status)');
   // la partie entière : touche de la carte, flèches jusqu'à la meilleure case, Entrée
-  await page.keyboard.press('ArrowDown');
   let coups = 0, ratés = 0, annonces = 0;
   for (let guard = 0; guard < 30; guard++) {
     const mv = await page.evaluate(() => {
@@ -262,10 +268,15 @@ try {
   // onglet caché : la boucle d'affichage s'arrête, puis repart
   check(await page.evaluate(() => __kevo.running), 'boucle d\'affichage en marche');
   const setHidden = h => page.evaluate(h => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => h }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+  const sonAvant = await page.evaluate(() => __kevo.audio);
   await setHidden(true); await sleep(300);
   check(!(await page.evaluate(() => __kevo.running)), 'onglet caché : boucle d\'affichage arrêtée');
+  const sonCache = await page.evaluate(() => __kevo.audio);
+  check(sonAvant === 'running' && sonCache === 'suspended', `onglet caché : son mis en veille (${sonAvant} → ${sonCache})`);
   await setHidden(false); await sleep(300);
   check(await page.evaluate(() => __kevo.running), 'onglet revenu : boucle relancée');
+  await page.click('#hand .card:not(.empty)'); await sleep(200);
+  check(await page.evaluate(() => __kevo.audio) === 'running', 'onglet revenu : le son repart au premier geste');
 
   await page.evaluate(s => { localStorage.clear(); localStorage.setItem('kevo-best-' + s, '99'); localStorage.setItem('kevo-mute', '0'); }, seed);
   await page.reload();

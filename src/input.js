@@ -34,6 +34,12 @@ cards.forEach((b, k) => b.addEventListener('click', () => {
   etat.sel = k; renderHand(); etat.lastTouchCell = -1; tutoEvent('carte');
   if (etat.kbd && etat.hover >= 0) announce(describe(etat.G, etat.hover, etat.hand[etat.sel]));
 }));
+// le plateau reçoit le focus au clavier (Tab, retour d'un panneau) : le curseur apparaît tout de suite
+cv.addEventListener('focus', () => {
+  if (!etat.G || etat.over || etat.kbd || !cv.matches(':focus-visible')) return;
+  etat.hover = moveCursor(etat.G, -1, 'ArrowRight'); etat.kbd = true; etat.lastTouchCell = -1;
+  if (etat.hover >= 0) announce(describe(etat.G, etat.hover, etat.hand[etat.sel]));
+});
 // le plateau quitte le mode clavier quand il perd le focus (le curseur disparaît)
 cv.addEventListener('blur', () => { if (etat.kbd) { etat.kbd = false; etat.hover = -1; } });
 
@@ -53,8 +59,9 @@ addEventListener('keydown', e => {
   if (e.key in STEP) {
     if (etat.over) return;
     e.preventDefault();
+    const had = etat.kbd;
     if (document.activeElement !== cv) cv.focus({ preventScroll: true });
-    etat.hover = moveCursor(etat.G, etat.kbd ? etat.hover : -1, /** @type {import('./cursor.js').Arrow} */ (e.key));
+    etat.hover = moveCursor(etat.G, had ? etat.hover : -1, /** @type {import('./cursor.js').Arrow} */ (e.key));
     etat.kbd = true; etat.lastTouchCell = -1;
     if (etat.hover >= 0) announce(describe(etat.G, etat.hover, etat.hand[etat.sel]));
   } else if ((e.key === 'Enter' || e.key === ' ') && onBoard && etat.kbd && !etat.over) { e.preventDefault(); placeAtCursor(); }

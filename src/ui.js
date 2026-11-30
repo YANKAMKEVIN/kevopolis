@@ -15,9 +15,9 @@ export const cards = /** @type {HTMLButtonElement[]} */ ([...document.querySelec
 export function renderHand() {
   cards.forEach((b, k) => {
     const t = etat.hand[k]; b.classList.toggle('empty', !t); b.classList.toggle('sel', k === etat.sel && !!t);
-    if (!t) { b.innerHTML = ''; return; }
+    if (!t) { b.innerHTML = ''; b.removeAttribute('aria-pressed'); return; }
     b.innerHTML = `<canvas></canvas><b>${T[t].nom}</b><small>${T[t].regle}</small>`;
-    b.setAttribute('aria-label', T[t].nom + ' : ' + T[t].regle + (k === etat.sel ? ' (sélectionné)' : ''));
+    b.setAttribute('aria-label', T[t].nom + ' : ' + T[t].regle); b.setAttribute('aria-pressed', String(k === etat.sel));
     icon(b.querySelector('canvas'), t);
   });
   btn('reroll').disabled = etat.over || etat.rerolls <= 0 || etat.G.bag.length < 1;
