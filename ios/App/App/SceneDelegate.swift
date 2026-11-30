@@ -22,7 +22,7 @@ class KevViewController: CAPBridgeViewController {
         let centre = NotificationCenter.default
         centre.addObserver(self, selector: #selector(versArrierePlan), name: UIApplication.willResignActiveNotification, object: nil)
         centre.addObserver(self, selector: #selector(versPremierPlan), name: UIApplication.didBecomeActiveNotification, object: nil)
-        print("KEVOPOLIS iOS : contrôleur prêt")
+        NSLog("%@", "KEVOPOLIS iOS : contrôleur prêt")
     }
 
     @objc private func bordGauche(_ g: UIScreenEdgePanGestureRecognizer) {
@@ -34,7 +34,7 @@ class KevViewController: CAPBridgeViewController {
     @objc private func versPremierPlan() { envoyer("kevreprise") }
 
     private func envoyer(_ nom: String) {
-        print("KEVOPOLIS iOS : \(nom)")
+        NSLog("%@", "KEVOPOLIS iOS : \(nom)")
         bridge?.eval(js: "window.Capacitor && window.Capacitor.triggerEvent && window.Capacitor.triggerEvent('\(nom)', 'document')")
     }
 }

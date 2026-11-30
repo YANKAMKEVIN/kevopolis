@@ -35,6 +35,11 @@ simctl('bootstatus', phone.udid, '-b');
 simctl('install', phone.udid, APP);
 
 let journal = '';
+// Deux sources : la console de l'appli (print, stdout) et le journal unifié du simulateur (NSLog,
+// console de la WebView), qui reste lisible même si la console n'est pas rattachée à temps.
+const flux = spawn('xcrun', ['simctl', 'spawn', phone.udid, 'log', 'stream', '--level', 'debug', '--style', 'compact', '--predicate', 'process == "App"'], { stdio: ['ignore', 'pipe', 'pipe'] });
+flux.stdout.on('data', (d) => { journal += d; });
+await sleep(2000);
 const lancer = () => {
   const p = spawn('xcrun', ['simctl', 'launch', '--console-pty', '--terminate-running-process', phone.udid, ID], { stdio: ['ignore', 'pipe', 'pipe'] });
   p.stdout.on('data', (d) => { journal += d; });
@@ -66,7 +71,21 @@ try {
 } catch (e) {
   check(false, `exception : ${e.message}`);
 }
+flux.kill();
 writeFileSync(`${OUT}/ios-journal.txt`, journal);
+const enCours = (() => { try { return simctl('spawn', phone.udid, 'launchctl', 'list').includes(ID); } catch { return false; } })();
+check(enCours, "l'appli tourne encore à la fin (pas de plantage)");
+if (fails.length) {
+  // Diagnostic dans le journal de la CI : les fichiers joints ne sont pas toujours lisibles.
+  const utiles = journal.split('\n').filter((l) => /natif|iOS :|Capacitor|⚡|error|Error|fault|crash|Terminat|exception/i.test(l));
+  console.log(`\n--- journal de l'appli (${utiles.length} lignes utiles sur ${journal.split('\n').length}) ---\n${utiles.slice(-80).join('\n')}`);
+  try {
+    const dir = `${process.env.HOME}/Library/Logs/DiagnosticReports`;
+    const rapports = execFileSync('ls', ['-t', dir], { encoding: 'utf8' }).split('\n').filter((f) => /^App[-_.]/.test(f));
+    for (const f of rapports.slice(0, 1)) console.log(`\n--- rapport de plantage ${f} ---\n${readFileSync(`${dir}/${f}`, 'utf8').slice(0, 6000)}`);
+    if (!rapports.length) console.log('\n(aucun rapport de plantage)');
+  } catch { /* pas de dossier */ }
+}
 try { simctl('terminate', phone.udid, ID); } catch { /* déjà fermée */ }
 console.log(fails.length ? `\n${fails.length} échec(s) sur iOS.` : '\nAppli iOS vérifiée sur simulateur.');
 process.exit(fails.length ? 1 : 0);
