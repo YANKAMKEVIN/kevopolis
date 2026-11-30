@@ -47,7 +47,7 @@ export const endHook = { show() {} };
 // liaisons appelées par le déroulé (game.js), qui ne touche jamais au DOM
 Object.assign(hooks, {
   /** @param {string} lbl */
-  newGame(lbl) { $('islandName').textContent = lbl; fit(); renderGoals(); renderHand(); updateHud(); etat.dispHour = START; fx.length = 0; },
+  newGame(lbl) { $('islandName').textContent = lbl; etat.hover = -1; etat.kbd = false; $('annonce').textContent = ''; fit(); renderGoals(); renderHand(); updateHud(); etat.dispHour = START; fx.length = 0; },
   /** @param {number} i @param {number} d @param {string[]} fresh */
   placed(i, d, fresh) {
     floatText(i, (d >= 0 ? '+' : '−') + Math.abs(d), d > 0 ? '#3aa76d' : d < 0 ? '#d9534f' : '#6b7280');

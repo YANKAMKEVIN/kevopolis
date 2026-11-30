@@ -9,6 +9,7 @@ import { chromium, devices } from 'playwright';
 import { spawn } from 'node:child_process';
 import { createServer, connect } from 'node:net';
 import { mkdirSync, readFileSync } from 'node:fs';
+import { moveCursor } from '../src/cursor.js';
 
 // port libre tiré entre 5200 et 5999 (machine partagée : on évite les ports par défaut des autres jeux)
 const free = p => new Promise(res => { const s = createServer().once('error', () => res(false)).listen(p, '127.0.0.1', () => s.close(() => res(true))); });
@@ -84,9 +85,11 @@ async function tutorielClavier(browser) {
   check(await page.getAttribute('#tuto', 'role') === 'dialog' && await page.getAttribute('#tutoTxt', 'aria-live') === 'polite', 'tutoriel : annoncé aux lecteurs d\'écran (dialogue, texte en direct)');
   await page.keyboard.press('2');
   check(await step() === 'poser' && await page.evaluate(() => __kevo.hand[1] !== null), 'tutoriel : la touche 2 choisit une carte et passe à « Construire »');
-  // pose au clavier impossible (le plateau se joue au pointeur) : un clic sur la meilleure case
-  const mv = await page.evaluate(() => { const k = __kevo, G = k.G, N = 7; const i = G.cells.findIndex(c => c.land && !c.type); const x = i % N, y = (i / N) | 0; const { OX, OY, TW, TH } = k.geo; return { mx: OX + (x - y) * TW / 2, my: OY + (x + y + 1) * TH / 2 }; });
-  await page.mouse.click(mv.mx, mv.my); await sleep(200);
+  // pose au clavier : une flèche amène le curseur sur l'île, Entrée construit
+  await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowLeft');
+  check(await page.evaluate(() => document.activeElement?.id) === 'c' && /^[A-G][1-7] : case libre, .+ Entrée pour construire\.$/.test(await page.locator('#annonce').innerText()),
+    `tutoriel : les flèches donnent le focus au plateau et annoncent la case (« ${await page.locator('#annonce').innerText()} »)`);
+  await page.keyboard.press('Enter'); await sleep(200);
   check(await step() === 'heure' && await page.evaluate(() => __kevo.hour) === 7 && await page.locator('.clock.tuto-cible').count() === 1, 'tutoriel : poser un bâtiment passe à « Une heure passe », l\'horloge est montrée');
   await page.focus('#tutoNext'); await page.keyboard.press('Enter');
   check(await step() === 'voeux' && await page.locator('#tutoNext').innerText() === 'C\'est parti' && await page.locator('#goals.tuto-cible').count() === 1, 'tutoriel : Entrée passe aux vœux, bouton « C\'est parti »');
@@ -102,6 +105,79 @@ async function tutorielClavier(browser) {
   await page.keyboard.press('Escape');
   check(!(await page.locator('#tuto').isVisible()), 'tutoriel : Échap le passe');
   check(errs.length === 0, 'tutoriel : aucune erreur');
+  await page.context().close();
+}
+
+/** Plus courte suite de flèches d'une case à l'autre (mêmes déplacements que le jeu). */
+function arrows(g, from, to) {
+  const prev = new Map([[from, null]]), q = [from];
+  while (q.length) {
+    const i = q.shift(); if (i === to) break;
+    for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) { const j = moveCursor(g, i, k); if (!prev.has(j)) { prev.set(j, [i, k]); q.push(j); } }
+  }
+  const keys = []; for (let i = to; prev.get(i); i = prev.get(i)[0]) keys.unshift(prev.get(i)[1]);
+  return keys;
+}
+/** Où est le focus : id, ou « panneau caché » s'il est dans un panneau invisible. */
+// (le focus qui sort vers la barre du navigateur, sur BODY, compte comme resté : c'est le cycle normal de Tab)
+const focusInfo = page => page.evaluate(() => { const a = document.activeElement; const ov = a?.closest('.ov'); return { id: a?.id || a?.tagName, ov: a === document.body ? 'navigateur' : ov?.id || null, hidden: !!ov?.classList.contains('hide') }; });
+/** Les panneaux traversés par n appuis sur Tab (sans compter la sortie vers le navigateur). */
+async function tabs(page, n) { const seen = new Set(); for (let k = 0; k < n; k++) { await page.keyboard.press('Tab'); const f = await focusInfo(page); if (f.ov !== 'navigateur') seen.add(f.ov); } return seen; }
+
+/** Une partie entière au clavier seul, sans souris : focus, panneaux, curseur, Échap, écran de fin. */
+async function clavierSeul(browser) {
+  const page = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+  const errs = []; page.on('pageerror', e => errs.push(String(e)));
+  await page.addInitScript(k => localStorage.setItem(k, JSON.stringify({ version: 3, best: {}, days: {}, muted: true, tuto: true })), KEY);
+  await page.goto(URL);
+  check((await focusInfo(page)).id === 'playDaily', 'clavier : à l\'ouverture, le focus est sur « Jouer l\'île du jour »');
+  let seen = await tabs(page, 12);
+  check(seen.size === 1 && seen.has('intro'), `clavier : Tab reste dans l'accueil (${[...seen].join(', ')})`);
+  await page.keyboard.press('Shift+Tab'); await page.focus('#playArchipel'); await page.keyboard.press('Enter'); await sleep(200);
+  check((await focusInfo(page)).ov === 'archi', 'clavier : l\'archipel ouvert, le focus entre dans les îles');
+  await page.keyboard.press('Escape'); await sleep(200);
+  check(await page.locator('#archi').evaluate(e => e.classList.contains('hide')) && (await focusInfo(page)).ov === 'intro', 'clavier : Échap ferme l\'archipel et revient à l\'accueil');
+  await page.focus('#playDaily'); await page.keyboard.press('Enter'); await sleep(200);
+  seen = new Set(); let inHidden = 0;
+  for (let k = 0; k < 16; k++) { await page.keyboard.press('Tab'); const f = await focusInfo(page); if (f.ov && f.ov !== 'navigateur') inHidden++; seen.add(f.id); }
+  check(inHidden === 0 && seen.has('c') && seen.has('reroll'), `clavier : en partie, Tab ne passe plus par les boutons des panneaux cachés (${inHidden}) et atteint le plateau`);
+  // les règles rouvertes pendant la partie : le jeu derrière ne prend plus le focus, Échap reprend
+  await page.focus('#help'); await page.keyboard.press('Enter'); await sleep(200);
+  seen = await tabs(page, 10);
+  check(seen.size === 1 && seen.has('intro') && await page.locator('#playDaily').innerText() === 'Reprendre', 'clavier : règles ouvertes en partie, Tab reste dans le panneau');
+  await page.keyboard.press('Escape'); await sleep(200);
+  check(await page.locator('#intro').evaluate(e => e.classList.contains('hide')) && await page.evaluate(() => __kevo.hour) === 6, 'clavier : Échap referme les règles et reprend la partie');
+  // clic droit sur une case libre : rien n'est construit
+  const free = await page.evaluate(() => { const k = __kevo, G = k.G, N = 7; const i = G.cells.findIndex(c => c.land && !c.type); const x = i % N, y = (i / N) | 0; const { OX, OY, TW, TH } = k.geo; return { mx: OX + (x - y) * TW / 2, my: OY + (x + y + 1) * TH / 2 }; });
+  await page.mouse.click(free.mx, free.my, { button: 'right' });
+  check(await page.evaluate(() => __kevo.hour) === 6, 'clic droit sur l\'île : aucun bâtiment posé');
+  // la partie entière : touche de la carte, flèches jusqu'à la meilleure case, Entrée
+  await page.keyboard.press('ArrowDown');
+  let coups = 0, ratés = 0, annonces = 0;
+  for (let guard = 0; guard < 30; guard++) {
+    const mv = await page.evaluate(() => {
+      const k = __kevo, G = k.G; if (k.hour >= 24) return null; let best = null;
+      k.hand.forEach((t, h) => { if (!t) return; G.cells.forEach((c, i) => { if (!c.land || c.type) return; c.type = t; const s = k.fullScore(G); c.type = null; if (!best || s > best.s) best = { s, h, i }; }); });
+      return best && { ...best, g: { cells: G.cells.map(c => ({ land: c.land, type: c.type })) }, cur: k.cursor, hour: k.hour };
+    });
+    if (!mv) break;
+    await page.keyboard.press(String(mv.h + 1));
+    for (const key of arrows(mv.g, mv.cur, mv.i)) await page.keyboard.press(key);
+    if (/^[A-G][1-7] : case libre, /.test(await page.locator('#annonce').innerText())) annonces++;
+    await page.keyboard.press('Enter'); await sleep(60);
+    if (await page.evaluate(() => __kevo.hour) === mv.hour) { ratés++; break; }
+    coups++;
+  }
+  check(coups === 18 && ratés === 0 && annonces === 18, `clavier : 18 bâtiments posés aux flèches et à Entrée, chaque case annoncée (${coups}, ${annonces} annonces)`);
+  await page.waitForSelector('#end:not(.hide)', { timeout: 6000 });
+  await sleep(200);
+  const f = await focusInfo(page);
+  check(f.ov === 'end' && f.id === 'again', `clavier : écran de fin, le focus est sur « Rejouer cette île » (${f.id})`);
+  seen = await tabs(page, 10);
+  check(seen.size === 1 && seen.has('end'), 'clavier : Tab reste dans l\'écran de fin');
+  await page.focus('#again'); await page.keyboard.press('Enter'); await sleep(200);
+  check(await page.evaluate(() => __kevo.hour) === 6 && await page.locator('#end').evaluate(e => e.classList.contains('hide')), 'clavier : Entrée sur « Rejouer » relance l\'île');
+  check(errs.length === 0, 'clavier : aucune erreur');
   await page.context().close();
 }
 
@@ -201,6 +277,7 @@ try {
   await page.close();
 
   await tutorielClavier(browser);
+  await clavierSeul(browser);
 
   const ctx = await browser.newContext({ ...devices['iPhone SE'] });
   // téléphone qui sait partager un fichier (Web Share API) : on retient ce qui est partagé

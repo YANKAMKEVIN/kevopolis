@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<canvas id="c" aria-label="Plateau de l'île"></canvas>
+<canvas id="c" tabindex="0" role="application" aria-roledescription="plateau" aria-label="Plateau de l'île : flèches pour choisir une case, Entrée pour construire"></canvas>
+<p class="sr" id="annonce" aria-live="polite"></p>
 
 <div class="hud">
   <div class="brand">
@@ -53,7 +54,7 @@
   </div>
 </div>
 
-<div class="ov titre" id="intro">
+<div class="ov titre" id="intro" role="dialog" aria-modal="true" aria-label="Accueil">
   <div class="panel">
     <h2>Kevopolis</h2>
     <p class="lead">Une île. Une journée. Une ville qui s'allume.</p>
@@ -70,7 +71,7 @@
   </div>
 </div>
 
-<div class="ov hide" id="archi">
+<div class="ov hide" id="archi" role="dialog" aria-modal="true" aria-label="L'archipel">
   <div class="panel wide">
     <h2>L'archipel</h2>
     <p class="lead"><b id="archiStars">0 ★</b> · douze îles, chacune sa forme, son sac et ses vœux. Les étoiles ouvrent les suivantes.</p>
@@ -81,7 +82,7 @@
   </div>
 </div>
 
-<div class="ov hide" id="end">
+<div class="ov hide" id="end" role="dialog" aria-modal="true" aria-labelledby="endTitle">
   <div class="panel">
     <h2 id="endTitle">Minuit</h2>
     <div class="big" id="endScore">0</div>

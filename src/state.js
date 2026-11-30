@@ -30,6 +30,7 @@ export const etat = {
   /** @type {Light[]} */ LIGHTS: [],
   /** @type {Puff[]} */ puffs: [],
   hover: -1,
+  /** Le curseur suit le clavier (flèches) : il reste affiché même sur une case occupée. */ kbd: false,
   dispHour: START,
   last: 0,
   /** @type {HTMLCanvasElement|null} */ haloC: null,

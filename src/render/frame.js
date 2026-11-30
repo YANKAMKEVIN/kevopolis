@@ -106,6 +106,7 @@ export function draw(now) {
     if (prev && prev.i === i) top = mix(top, '#ffffff', .45);
     poly([[x, y - hh], [x + hw, y], [x, y + hh], [x - hw, y]], top);
     ctx.strokeStyle = 'rgba(120,95,60,.16)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - hw, y); ctx.lineTo(x, y - hh); ctx.lineTo(x + hw, y); ctx.stroke();
+    if (etat.kbd && etat.hover === i && !etat.over) cursor(i, t);
     if (c.type) {
       const age = (now - c.born) / 500, g = c.born ? easeBack(clamp(age, 0, 1)) : 1;
       building(c.type, x, y, hw, g, hap[i], night, t, i);
@@ -128,6 +129,15 @@ export function draw(now) {
     const [x, y] = cellXY(prev.i); pill(x, y - etat.TW * .62, (prev.tot >= 0 ? '+' : '−') + Math.abs(prev.tot), prev.tot > 0 ? '#3aa76d' : prev.tot < 0 ? '#d9534f' : '#6b7280', etat.TW * .27);
   }
   for (let k = fx.length - 1; k >= 0; k--) { const f = fx[k]; const a = (now - f.t0) / 1200; if (a > 1) { fx.splice(k, 1); continue; } const [x, y] = cellXY(f.i); ctx.globalAlpha = 1 - a * a; pill(x, y - etat.TW * .6 - a * etat.TW * .4, f.txt, f.col, etat.TW * .25); ctx.globalAlpha = 1; }
+}
+/** Curseur du clavier : un losange qui respire autour de la case. @param {number} i @param {number} t */
+function cursor(i, t) {
+  const ctx = pen.ctx, [x, y] = cellXY(i), hw = etat.TW / 2, hh = etat.TH / 2;
+  ctx.save(); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y - hh); ctx.lineTo(x + hw, y); ctx.lineTo(x, y + hh); ctx.lineTo(x - hw, y); ctx.closePath();
+  ctx.strokeStyle = '#1d2433'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.strokeStyle = '#ff8a5c'; ctx.globalAlpha = .85 + .15 * Math.sin(t * 4); ctx.lineWidth = 3; ctx.stroke();
+  ctx.restore();
 }
 /** Fenêtres, halos et faisceaux des phares, la nuit. */
 function lights() {

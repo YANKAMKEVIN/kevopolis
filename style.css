@@ -146,3 +146,7 @@ canvas.tuto-cible{animation:none}
 @media(max-width:700px){.tuto{top:8px;padding:10px 12px 8px}.tuto p{font-size:13px;margin:4px 0 6px}.tuto-btns .ib{height:38px}
  .tuto[data-step=heure],.tuto[data-step=voeux]{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.card,.toast,.ov,.isle,.bar>i,.tuto{transition:none}.tuto-cible{animation:none;box-shadow:0 0 0 3px rgba(255,138,92,.85)}}
+/* texte réservé aux lecteurs d'écran (annonces du curseur clavier) */
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+/* le plateau a le focus : le curseur dessiné sur l'île suffit, pas de cadre autour de tout l'écran */
+canvas#c:focus{outline:none}

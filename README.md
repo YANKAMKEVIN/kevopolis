@@ -44,7 +44,12 @@ Seules les cases qui se touchent par un côté sont voisines. Les bois déjà pr
 
 ## Raccourcis clavier
 
-`1` `2` `3` pour choisir une carte, `R` pour une nouvelle main, `Z` pour annuler, `Échap` pour passer le tutoriel.
+`1` `2` `3` pour choisir une carte, les **flèches** pour promener un curseur sur l'île (la case et les habitants
+gagnés sont lus par les lecteurs d'écran), `Entrée` ou `Espace` pour construire, `R` pour une nouvelle main, `Z` pour annuler,
+`Échap` pour passer le tutoriel, fermer l'archipel ou reprendre la partie depuis les règles.
+
+Une partie entière se joue sans souris : le focus entre dans le panneau qui s'ouvre (accueil, archipel, écran de fin),
+les panneaux cachés et le jeu derrière un panneau ouvert ne le reçoivent jamais (`inert`).
 
 ## Lancer le jeu
 
@@ -77,6 +82,7 @@ Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` +
 | `src/render/` | `view.js` (canvas, cadrage, case sous le doigt), `frame.js` (boucle d'affichage), `draw.js` (bâtiments), `icons.js` (cartes, miniatures d'îles). |
 | `src/ui.js`, `src/menu.js`, `src/endscreen.js` | Interface en jeu, accueil et archipel, écran de fin. |
 | `src/input.js`, `src/audio.js`, `src/art.js` | Souris/doigt/clavier, sons, visuels peints. |
+| `src/cursor.js`, `src/panels.js` | Curseur clavier sur l'île et ses annonces (sans DOM) ; focus et `inert` des panneaux. |
 
 Téléphone : devicePixelRatio plafonné à 2, ordre des cases, reflets, scores et aperçu mis en cache
 (recalculés seulement quand l'île change), halo flouté calculé une fois, boucle d'affichage arrêtée quand l'onglet est caché.
