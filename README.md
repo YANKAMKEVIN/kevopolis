@@ -63,7 +63,7 @@ npm start          # puis ouvrir http://localhost:8000
 
 ## Technique
 
-Version 1.3.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
+Version 1.4.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
 Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` + JSDoc, `noImplicitAny`,
 `noUnusedParameters`…, `npm run types`) ; les types partagés sont dans `src/types.js`.
 
@@ -112,17 +112,18 @@ L'ancien format (`kevo-mute` et `kevo-best-<île>`) est repris automatiquement u
 ```bash
 npm ci
 npx playwright install chromium
-npm test            # types + unitaires + fumée + partie complète ; captures dans test-results/
+npm test            # types + unitaires + fumée + partie complète + performance ; captures dans test-results/
 ```
 
-- `npm run unit` (119 tests) : score de chaque bâtiment et ses cas limites (bords, lagon, diagonales, bois), les 14 vœux
+- `npm run unit` (127 tests) : score de chaque bâtiment et ses cas limites (bords, lagon, diagonales, bois), les 14 vœux
   au seuil et juste en dessous, chaque forme d'île (taille, d'un seul tenant, bois, sac), l'île d'origine inchangée,
   les 12 îles de l'archipel (valides, jouables, calibrées, ouverture), l'île du jour (date locale, série, semaine),
-  la partie (poser, nouvelle main, annuler, minuit, meilleur coup), le bilan de fin, le tutoriel (enchaînement des étapes),
+  la partie (poser, nouvelle main, annuler, minuit, meilleur coup), le bilan de fin, le tutoriel (enchaînement des étapes), le curseur clavier (flèches, mer sautée, annonces),
   la carte de partage (cadrage, nom de fichier, partage ou téléchargement, contenu), les visuels, la sauvegarde (v1 → v2 → v3, abîmée,
   trop récente, stockage plein ou bloqué, 300 textes au hasard), et des garde-fous de structure (fichiers < 400 lignes).
 - `npm run smoke` : le jeu joue tout seul sur ordinateur, iPhone SE et Pixel 7 couché ; échoue sur toute erreur console, un bouton hors écran, une page qui déborde ou une chute d'images/s.
-- `npm run partie` (58 vérifications) : l'île du jour jouée jusqu'à minuit en vrais clics (tutoriel ouvert), écran de fin complet, image du score téléchargée (PNG 1080×1350, ville dessinée), record et son retrouvés après rechargement, archipel peint puis une île et l'île suivante, boucle arrêtée onglet caché, ancien format, sauvegarde abîmée ; le tutoriel au clavier seul (Entrée, touches 1-3, Échap, « Revoir le tutoriel ») ; puis sur iPhone SE : tutoriel passé au doigt, archipel, partie au doigt, partage natif de l'image et partage annulé.
+- `npm run partie` (83 vérifications) : police embarquée et aucune requête hors du jeu ; l'île du jour jouée jusqu'à minuit en vrais clics (tutoriel ouvert), écran de fin complet, image du score téléchargée (PNG 1080×1350, ville dessinée), record et son retrouvés après rechargement, archipel peint puis une île et l'île suivante, boucle arrêtée onglet caché, ancien format, sauvegarde abîmée ; le tutoriel au clavier seul (Entrée, touches 1-3, Échap, « Revoir le tutoriel ») ; puis sur iPhone SE : tutoriel passé au doigt, archipel, partie au doigt, partage natif de l'image et partage annulé, cibles d'au moins 44 px ; une partie entière au clavier seul (focus dans les panneaux, panneaux cachés jamais atteints, Échap, curseur aux flèches, écran de fin), clic droit sans effet, son en veille onglet caché, mouvements réduits.
+- `npm run perf` : ville finie la nuit, mémoire créée par image (seuil 30 Ko, ~18 Ko mesurés, ~75 Ko avant la passe 3), temps de dessin d'une image (ordinateur, téléphone ralenti ×4) et images/s sur téléphone ralenti.
 - Ports des serveurs de test tirés entre 5200 et 5999 ; les tests vérifient que la page servie est bien Kevopolis.
 
 La CI GitHub (`.github/workflows/tests.yml`) lance tout sur chaque PR et bloque en cas d'échec. GitHub Pages publie directement la branche `main` (fichier `.nojekyll`).
