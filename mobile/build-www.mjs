@@ -3,7 +3,7 @@
 //
 // Le jeu n'a pas d'étape de construction : on copie les fichiers listés dans
 // mobile/mobile.config.json, on adapte la balise viewport (pas de zoom au pincement
-// dans l'appli), puis on vérifie que tout ce que la page charge est bien embarqué
+// dans l'appli, page sous l'encoche des iPhone : les marges viennent de env(safe-area-inset-*)), puis on vérifie que tout ce que la page charge est bien embarqué
 // et qu'aucune ressource ne vient d'Internet (l'appli doit marcher hors ligne).
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -27,7 +27,7 @@ export function buildWww(out = join(ROOT, 'mobile/www')) {
   const index = join(out, 'index.html');
   const html = readFileSync(index, 'utf8')
     .replace(/<meta name="viewport"[^>]*>/,
-      '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">')
+      '<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">')
     .replace(/<script type="module"/, '<script src="capacitor.js"></script>\n<script type="module"');
   writeFileSync(index, html);
   return checkWww(out);

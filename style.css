@@ -11,7 +11,7 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#0b1029}
 body{font:16px/1.4 Outfit,system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none}
 canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-.hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px max(16px,3vw);pointer-events:none}
+.hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:max(14px,env(safe-area-inset-top)) max(16px,3vw,env(safe-area-inset-right)) 14px max(16px,3vw,env(safe-area-inset-left));pointer-events:none}
 .hud>*{pointer-events:auto}
 .brand{background:var(--paper);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-radius:18px;padding:10px 14px 12px;max-width:330px;box-shadow:0 10px 30px rgba(10,15,40,.12)}
 .brand h1{margin:0;font-size:22px;font-weight:700;letter-spacing:-.02em;line-height:1.05}
@@ -42,7 +42,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 .side .ib{height:44px;background:var(--paper);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(10,15,40,.12);line-height:1.1}
 .side .ib small{display:block;font-size:12px;opacity:.6}
 .side .left{font-size:13px;text-align:center;color:#fff;opacity:.85;text-shadow:0 1px 4px rgba(0,0,0,.4)}
-.ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(11,16,41,.35);transition:opacity .6s;z-index:5}
+.ov{position:fixed;inset:0;display:grid;place-items:center;padding:max(20px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:rgba(11,16,41,.35);transition:opacity .6s;z-index:5}
 .ov.hide{opacity:0;pointer-events:none}
 /* premier accueil : le tableau peint de l'île */
 #intro.titre{background:linear-gradient(rgba(11,16,41,.15),rgba(11,16,41,.45)),url(art/titre.webp) center/cover no-repeat}
@@ -117,7 +117,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 .week span.now{box-shadow:inset 0 0 0 2px #f2b33d}
 @media(max-width:700px){
  .isles{grid-template-columns:repeat(2,1fr)}.isle canvas{width:84px;height:56px}
- .ov{padding:12px}
+ .ov{padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
  .panel .lead{font-size:15px}
  .ov .panel{padding:20px 18px 24px}
  #end h2{font-size:28px}#end .big{font-size:52px;margin-top:4px}
@@ -132,7 +132,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 .lien{appearance:none;border:0;background:none;padding:6px 2px;font:inherit;color:#8a4a2f;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .lien:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
 /* tutoriel : bulle non bloquante au-dessus de la main, zone montrée qui pulse */
-.tuto{position:fixed;left:50%;top:14px;transform:translateX(-50%);width:min(420px,calc(100vw - 24px));z-index:4;background:rgba(255,253,248,.97);border-radius:18px;padding:12px 14px 10px;box-shadow:0 0 0 1px rgba(255,138,92,.5),0 18px 50px rgba(5,8,30,.35);transition:opacity .3s}
+.tuto{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);width:min(420px,calc(100vw - 24px));z-index:4;background:rgba(255,253,248,.97);border-radius:18px;padding:12px 14px 10px;box-shadow:0 0 0 1px rgba(255,138,92,.5),0 18px 50px rgba(5,8,30,.35);transition:opacity .3s}
 .tuto.hide{opacity:0;pointer-events:none;visibility:hidden}
 .tuto-tete{display:flex;align-items:baseline;gap:8px}
 .tuto h3{margin:0;font-size:16px;font-weight:600}
@@ -145,7 +145,7 @@ canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-actio
 canvas.tuto-cible{animation:none}
 @keyframes tutoPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,138,92,.0)}50%{box-shadow:0 0 0 4px rgba(255,138,92,.85)}}
 /* téléphone : en haut (sur le HUD) pendant qu'on choisit et qu'on pose, en bas (sur la main) quand on montre le HUD */
-@media(max-width:700px){.tuto{top:8px;padding:10px 12px 8px}.tuto p{font-size:13px;margin:4px 0 6px}.tuto-btns .ib{height:38px}
+@media(max-width:700px){.tuto{top:max(8px,env(safe-area-inset-top));padding:10px 12px 8px}.tuto p{font-size:13px;margin:4px 0 6px}.tuto-btns .ib{height:38px}
  .tuto[data-step=heure],.tuto[data-step=voeux]{top:auto;bottom:max(12px,env(safe-area-inset-bottom))}}
 @media(prefers-reduced-motion:reduce){.card,.toast,.ov,.isle,.bar>i,.tuto{transition:none}.tuto-cible{animation:none;box-shadow:0 0 0 3px rgba(255,138,92,.85)}}
 /* texte réservé aux lecteurs d'écran (annonces du curseur clavier) */
