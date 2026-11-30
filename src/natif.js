@@ -9,6 +9,7 @@ import { $, btn } from './util.js';
 import { openPanel } from './panels.js';
 import { tutoOpen } from './tuto.js';
 import { actionRetour } from './retour.js';
+import { qualite } from './render/qualite.js';
 
 /** Le pont natif de Capacitor, s'il existe (absent dans le navigateur). */
 function capacitor() {
@@ -41,6 +42,8 @@ export function appliquerRetour(a) {
 export function initNatif() {
   const C = capacitor();
   if (!C) return;
+  // Téléphone qui peine : résolution du canvas baissée d'elle-même (render/qualite.js).
+  qualite.auto = true;
   document.documentElement.classList.add('natif', C.getPlatform && C.getPlatform() === 'ios' ? 'ios' : 'android');
   const App = typeof C.registerPlugin === 'function' ? C.registerPlugin('App') : C.Plugins && C.Plugins.App;
   document.addEventListener('kevretour', () => {

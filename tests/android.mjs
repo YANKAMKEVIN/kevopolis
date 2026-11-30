@@ -95,7 +95,7 @@ try {
   await sleep(800);
   await shot('3-partie');
   const fps = await measureFps(page);
-  check(fps >= MIN_FPS, `cadence sur l'île : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur)`);
+  check(fps >= MIN_FPS, `cadence sur l'île : ${fps.toFixed(0)} images/s, résolution ${await page.evaluate(() => window.__kevo.dpr)} (minimum ${MIN_FPS} sur l'émulateur)`);
 
   // Retour en pleine partie : l'accueil s'ouvre par-dessus ; un second retour reprend la même partie.
   await retourVers(page, "retour en partie : l'accueil s'ouvre, l'appli ne se ferme pas", panneau, 'intro');

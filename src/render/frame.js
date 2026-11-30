@@ -7,7 +7,8 @@ import { N, clamp, rng, score } from '../rules.js';
 import { etat } from '../state.js';
 import { building, diamond, mix, pen, pill, quad, shade, signed, swap, tileTop } from './draw.js';
 import { LIGHTS, drawLights } from './lights.js';
-import { XY, cellXY } from './view.js';
+import { XY, cellXY, resize } from './view.js';
+import { qualite, suivreImage } from './qualite.js';
 
 /** Ordre de dessin des cases, du fond vers l'avant (ne dépend que de N). */
 const ORDER = Int32Array.from([...Array(N * N).keys()].sort((a, b) => ((a % N) + ((a / N) | 0)) - ((b % N) + ((b / N) | 0)) || (a % N) - (b % N)));
@@ -190,8 +191,13 @@ let running = false;
 export function startLoop() {
   if (running || document.hidden) return;
   running = true; etat.last = performance.now();
+  let prev = etat.last;
   /** @param {number} now */
-  const step = now => { if (document.hidden) { running = false; return; } draw(now); requestAnimationFrame(step); };
+  const step = now => {
+    if (document.hidden) { running = false; return; }
+    if (suivreImage(qualite, now - prev) !== null) resize();
+    prev = now; draw(now); requestAnimationFrame(step);
+  };
   requestAnimationFrame(step);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) startLoop(); });

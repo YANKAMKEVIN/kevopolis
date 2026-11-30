@@ -1,8 +1,9 @@
 // @ts-check
-/** Le canvas de l'île : taille (devicePixelRatio plafonné à 2), cadrage de l'île, cases <-> pixels. */
+/** Le canvas de l'île : taille (devicePixelRatio plafonné à 2, moins dans l'appli si le téléphone peine), cadrage de l'île, cases <-> pixels. */
 import { N } from '../rules.js';
 import { etat } from '../state.js';
 import { pen } from './draw.js';
+import { qualite } from './qualite.js';
 
 /** @type {HTMLCanvasElement} */
 export const cv = /** @type {HTMLCanvasElement} */ (document.getElementById('c'));
@@ -11,7 +12,7 @@ pen.ctx = /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d'));
 export const screenCtx = pen.ctx;
 
 export function resize() {
-  etat.DPR = Math.min(window.devicePixelRatio || 1, 2); etat.W = innerWidth; etat.H = innerHeight;
+  etat.DPR = Math.min(window.devicePixelRatio || 1, 2, qualite.plafond); etat.W = innerWidth; etat.H = innerHeight;
   cv.width = etat.W * etat.DPR; cv.height = etat.H * etat.DPR;
   fit();
 }
