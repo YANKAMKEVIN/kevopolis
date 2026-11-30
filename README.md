@@ -50,6 +50,23 @@ gagnés sont lus par les lecteurs d'écran), `Entrée` ou `Espace` pour construi
 
 Une partie entière se joue sans souris : le focus entre dans le panneau qui s'ouvre (accueil, archipel, écran de fin),
 les panneaux cachés et le jeu derrière un panneau ouvert ne le reçoivent jamais (`inert`).
+Une touche maintenue n'agit qu'une fois (`R`, `Z`, `Entrée`) ; seules les flèches se répètent.
+
+## À la manette
+
+Toute manette reconnue par le navigateur (disposition standard : Xbox, PlayStation, Switch Pro…), branchée ou en Bluetooth :
+
+| Manette | En partie | Dans un panneau (accueil, archipel, fin) |
+|---|---|---|
+| Croix ou stick gauche | promène le curseur sur l'île | passe d'un bouton à l'autre |
+| A (croix PlayStation) | montre le curseur, puis construit ; « Suivant » dans le tutoriel | appuie sur le bouton cerné |
+| B (rond) | passe le tutoriel | retour (ferme l'archipel, reprend la partie) |
+| LB / RB | carte précédente / suivante | |
+| X (carré) / Y (triangle) | nouvelle main / annuler | |
+| Start | règles (la partie attend) | reprend la partie |
+
+La manette passe par les mêmes chemins que le clavier (`src/manette.js` sans DOM, testé sous Node ; `src/pad.js`).
+Un bouton tenu n'agit qu'une fois ; la croix tenue se répète comme une flèche.
 
 ## Lancer le jeu
 
@@ -63,7 +80,7 @@ npm start          # puis ouvrir http://localhost:8000
 
 ## Technique
 
-Version 1.6.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
+Version 1.7.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
 Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` + JSDoc, `noImplicitAny`,
 `noUnusedParameters`…, `npm run types`) ; les types partagés sont dans `src/types.js`.
 
@@ -145,18 +162,26 @@ L'ancien format (`kevo-mute` et `kevo-best-<île>`) est repris automatiquement u
 ```bash
 npm ci
 npx playwright install chromium
-npm test            # types + unitaires + fumée + partie complète + performance ; captures dans test-results/
+npm test            # types + unitaires + fumée + partie complète + manette + performance ; captures dans test-results/
 ```
 
-- `npm run unit` (127 tests) : score de chaque bâtiment et ses cas limites (bords, lagon, diagonales, bois), les 14 vœux
+- `npm run unit` (154 tests) : score de chaque bâtiment et ses cas limites (bords, lagon, diagonales, bois), les 14 vœux
   au seuil et juste en dessous, chaque forme d'île (taille, d'un seul tenant, bois, sac), l'île d'origine inchangée,
   les 12 îles de l'archipel (valides, jouables, calibrées, ouverture), l'île du jour (date locale, série, semaine),
-  la partie (poser, nouvelle main, annuler, minuit, meilleur coup), le bilan de fin, le tutoriel (enchaînement des étapes), le curseur clavier (flèches, mer sautée, annonces),
+  la partie (poser, nouvelle main, annuler, minuit, meilleur coup), le bilan de fin, le tutoriel (enchaînement des étapes), le curseur clavier (flèches, mer sautée, annonces), la manette (boutons, stick et zone morte, un appui = une action, répétition de la croix),
   la carte de partage (cadrage, nom de fichier, partage ou téléchargement, contenu), les visuels, la sauvegarde (v1 → v2 → v3, abîmée,
   trop récente, stockage plein ou bloqué, 300 textes au hasard), et des garde-fous de structure (fichiers < 400 lignes).
 - `npm run smoke` : le jeu joue tout seul sur ordinateur, iPhone SE et Pixel 7 couché ; échoue sur toute erreur console, un bouton hors écran, une page qui déborde ou une chute d'images/s.
 - `npm run partie` (83 vérifications) : police embarquée et aucune requête hors du jeu ; l'île du jour jouée jusqu'à minuit en vrais clics (tutoriel ouvert), écran de fin complet, image du score téléchargée (PNG 1080×1350, ville dessinée), record et son retrouvés après rechargement, archipel peint puis une île et l'île suivante, boucle arrêtée onglet caché, ancien format, sauvegarde abîmée ; le tutoriel au clavier seul (Entrée, touches 1-3, Échap, « Revoir le tutoriel ») ; puis sur iPhone SE : tutoriel passé au doigt, archipel, partie au doigt, partage natif de l'image et partage annulé, cibles d'au moins 44 px ; une partie entière au clavier seul (focus dans les panneaux, panneaux cachés jamais atteints, Échap, curseur aux flèches, écran de fin), clic droit sans effet, son en veille onglet caché, mouvements réduits.
+- `npm run manette` (30 vérifications) : une partie entière à la manette seule (fausse manette standard : accueil, archipel, tutoriel, LB/RB, croix et stick, A, X tenu, Y, Start, écran de fin), R / Z / Ctrl+Z maintenus qui n'agissent qu'une fois, et sur cinq tailles de téléphone (320×568 à 667×375) aucun bouton de la partie recouvert, « Annuler » qui répond au doigt.
 - `npm run perf` : ville finie la nuit, mémoire créée par image (seuil 30 Ko, ~18 Ko mesurés, ~75 Ko avant la passe 3), temps de dessin d'une image (ordinateur, téléphone ralenti ×4) et images/s sur téléphone ralenti.
-- Ports des serveurs de test tirés entre 5200 et 5999 ; les tests vérifient que la page servie est bien Kevopolis.
+- Ports des serveurs de test tirés entre 5200 et 5999, serveur lancé par chaque test (`tests/serveur.mjs`), jamais réutilisé ; chaque test vérifie que la page servie est bien Kevopolis avant de commencer.
 
 La CI GitHub (`.github/workflows/tests.yml`) lance tout sur chaque PR et bloque en cas d'échec. GitHub Pages publie directement la branche `main` (fichier `.nojekyll`).
+
+## À décider par Kevin
+
+- **Tutoriel** : aujourd'hui il s'ouvre à la toute première partie, quel que soit le mode (île du jour, archipel, île au hasard). Le garder ainsi, ou seulement sur l'île du jour ?
+- **Taille de l'île sur les petits téléphones** : sur un écran de 320 px (iPhone SE de première génération), l'île fait environ 220 px de large (cases d'environ 31 px, qu'on touche deux fois pour poser). Faut-il agrandir l'île (en réduisant le panneau des vœux ou les cartes), ou cela convient-il ?
+- **Tableau de l'archipel** : l'archipel utilise un fond tiré du tableau existant ; un vrai tableau dédié reste à peindre.
+- **Bulle du tutoriel sur téléphone** : elle se place en haut de l'écran et recouvre l'horloge et les boutons ↶ ♪ ? le temps du tutoriel (« Passer » les libère). Choix de mise en page de la 1.3, à confirmer.
