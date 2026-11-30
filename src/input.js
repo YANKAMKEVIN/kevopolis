@@ -53,7 +53,10 @@ function placeAtCursor() {
 
 addEventListener('keydown', e => {
   // Ctrl+R (recharger), Cmd+Z… : ne pas déclencher les raccourcis du jeu, sauf annuler
-  if (e.ctrlKey || e.metaKey || e.altKey) { if ((e.key === 'z' || e.key === 'Z') && !openPanel()) undo(); return; }
+  // une touche maintenue se répète (~30 fois par seconde) : pour R, Z et Entrée, un appui = une action,
+  // sinon R maintenu brûlait les deux nouvelles mains et Z défaisait toute la partie
+  const once = !e.repeat;
+  if (e.ctrlKey || e.metaKey || e.altKey) { if ((e.key === 'z' || e.key === 'Z') && once && !openPanel()) undo(); return; }
   if (!etat.G || openPanel()) return;
   const onBoard = document.activeElement === cv || document.activeElement === document.body;
   if (e.key in STEP) {
@@ -64,11 +67,11 @@ addEventListener('keydown', e => {
     etat.hover = moveCursor(etat.G, had ? etat.hover : -1, /** @type {import('./cursor.js').Arrow} */ (e.key));
     etat.kbd = true; etat.lastTouchCell = -1;
     if (etat.hover >= 0) announce(describe(etat.G, etat.hover, etat.hand[etat.sel]));
-  } else if ((e.key === 'Enter' || e.key === ' ') && onBoard && etat.kbd && !etat.over) { e.preventDefault(); placeAtCursor(); }
+  } else if ((e.key === 'Enter' || e.key === ' ') && onBoard && etat.kbd && !etat.over) { e.preventDefault(); if (once) placeAtCursor(); }
   else if (['1', '2', '3'].includes(e.key) && etat.hand[+e.key - 1]) {
     etat.sel = +e.key - 1; renderHand(); tutoEvent('carte');
     if (etat.kbd && etat.hover >= 0) announce(describe(etat.G, etat.hover, etat.hand[etat.sel]));
   }
-  else if (e.key === 'r' || e.key === 'R') reroll();
-  else if (e.key === 'z' || e.key === 'Z') undo();
+  else if ((e.key === 'r' || e.key === 'R') && once) reroll();
+  else if ((e.key === 'z' || e.key === 'Z') && once) undo();
 });
