@@ -28,7 +28,7 @@ jobs:
       - run: npm run unit
 
   navigateur:
-    name: Fumée (ordinateur, iPhone SE, Pixel 7), parties complètes (jour, archipel, clavier seul, manette), petits téléphones et performance
+    name: Fumée (ordinateur, iPhone SE, Pixel 7), parties complètes (jour, archipel, clavier seul, manette), petits téléphones, grille top 10 et performance
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -41,6 +41,7 @@ jobs:
       - run: npm run smoke
       - run: npm run partie
       - run: npm run manette
+      - run: npm run grille
       - run: npm run perf
       - name: Captures
         if: always()

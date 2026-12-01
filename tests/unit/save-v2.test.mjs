@@ -6,8 +6,8 @@ import { memStore } from './helpers.mjs';
 
 const v1 = { version: 1, muted: true, best: { 'jour-2026-11-26': 57, 'jour-2026-11-27': 61, 'ile-ab12c': 48, 'jour-pas-une-date': 3 } };
 
-test('version actuelle : 3, une étape de migration par version antérieure', () => {
-  assert.equal(SAVE_VERSION, 3);
+test('version actuelle : 4, une étape de migration par version antérieure', () => {
+  assert.equal(SAVE_VERSION, 4);
   for (let v = 1; v < SAVE_VERSION; v++) assert.equal(typeof MIGRATIONS[v], 'function');
 });
 

@@ -7,7 +7,7 @@ import { memStore } from './helpers.mjs';
 const v2 = (o = {}) => ({ version: 2, muted: false, best: {}, days: {}, games: 0, ...o });
 
 test('par défaut, le tutoriel n\'a pas été vu', () => {
-  assert.equal(SAVE_VERSION, 3);
+  assert.equal(SAVE_VERSION, 4);
   assert.equal(defaults().tuto, false);
   assert.ok(isValid(defaults()));
 });
@@ -17,7 +17,7 @@ test('v2 → v3 : quelqu\'un qui a déjà joué ne revoit pas le tutoriel', () =
   assert.equal(MIGRATIONS[2](v2({ games: 4 })).tuto, true);
   assert.equal(MIGRATIONS[2](v2({ best: { 'ile-x': 30 } })).tuto, true);
   const d = migrate(v2({ games: 1, days: { '2026-11-27': 50 } }));
-  assert.ok(isValid(d)); assert.equal(d.version, 3); assert.deepEqual(d.days, { '2026-11-27': 50 });
+  assert.ok(isValid(d)); assert.equal(d.version, SAVE_VERSION); assert.deepEqual(d.days, { '2026-11-27': 50 });
 });
 
 test('v1 → v3 en deux étapes', () => {
@@ -31,10 +31,10 @@ test('ancien format avec des records : tutoriel considéré comme vu', () => {
   assert.equal(fromLegacy({ 'kevo-mute': '1' }).tuto, false);
 });
 
-test('chargement d\'une v2 : réécrite en v3, l\'original gardé à côté', () => {
+test('chargement d\'une v2 : réécrite au format actuel, l\'original gardé à côté', () => {
   const text = JSON.stringify(v2({ games: 2 })), st = memStore({ [KEY]: text });
   const d = load(st);
-  assert.equal(d.version, 3); assert.equal(d.tuto, true);
+  assert.equal(d.version, SAVE_VERSION); assert.equal(d.tuto, true);
   assert.equal(st.getItem(KEY + '.v2'), text);
   assert.deepEqual(JSON.parse(st.getItem(KEY)), d);
 });

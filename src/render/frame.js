@@ -9,6 +9,7 @@ import { building, diamond, mix, pen, pill, quad, shade, signed, swap, tileTop }
 import { LIGHTS, drawLights } from './lights.js';
 import { XY, cellXY, resize } from './view.js';
 import { qualite, suivreImage } from './qualite.js';
+import { couleurEffet } from '../palette.js';
 
 /** Ordre de dessin des cases, du fond vers l'avant (ne dépend que de N). */
 const ORDER = Int32Array.from([...Array(N * N).keys()].sort((a, b) => ((a % N) + ((a / N) | 0)) - ((b % N) + ((b / N) | 0)) || (a % N) - (b % N)));
@@ -144,8 +145,8 @@ export function draw(now) {
   // chiffres d'aperçu et de gain
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (prev) {
-    for (let i = 0; i < prev.diff.length; i++) { const d = prev.diff[i]; if (!d || i === prev.i) continue; cellXY(i); pill(XY[0], XY[1] - etat.TH * .9, signed(d), d > 0 ? '#3aa76d' : '#d9534f', etat.TW * .2); }
-    cellXY(prev.i); pill(XY[0], XY[1] - etat.TW * .62, signed(prev.tot), prev.tot > 0 ? '#3aa76d' : prev.tot < 0 ? '#d9534f' : '#6b7280', etat.TW * .27);
+    for (let i = 0; i < prev.diff.length; i++) { const d = prev.diff[i]; if (!d || i === prev.i) continue; cellXY(i); pill(XY[0], XY[1] - etat.TH * .9, signed(d), couleurEffet(d), etat.TW * .2); }
+    cellXY(prev.i); pill(XY[0], XY[1] - etat.TW * .62, signed(prev.tot), couleurEffet(prev.tot), etat.TW * .27);
   }
   for (let k = fx.length - 1; k >= 0; k--) { const f = fx[k]; const a = (now - f.t0) / 1200; if (a > 1) { fx.splice(k, 1); continue; } cellXY(f.i); ctx.globalAlpha = 1 - a * a; pill(XY[0], XY[1] - etat.TW * .6 - a * etat.TW * .4, f.txt, f.col, etat.TW * .25); ctx.globalAlpha = 1; }
 }

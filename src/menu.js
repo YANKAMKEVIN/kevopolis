@@ -12,6 +12,7 @@ import { $, btn, esc } from './util.js';
 import { ac, note } from './audio.js';
 import { showTuto, endTuto } from './tuto.js';
 import { syncPanels } from './panels.js';
+import { guideEvent } from './guidage.js';
 
 /** @typedef {import('./types.js').GameSpec} GameSpec */
 
@@ -67,8 +68,10 @@ export function drawRuleIcons() {
 $('rules').innerHTML = KINDS.map(t => `<canvas data-t="${t}"></canvas><div><b>${T[t].nom}</b> · ${T[t].regle}</div>`).join('');
 $('ver').textContent = 'v' + VERSION;
 const sndBtn = btn('snd');
-sndBtn.style.opacity = save.muted ? '.4' : '1';
-sndBtn.onclick = () => { save.muted = !save.muted; sndBtn.style.opacity = save.muted ? '.4' : '1'; persist(); if (!save.muted) note(12); };
+// son coupé : la note est barrée (jamais un simple changement de teinte) et l'état est dit aux lecteurs d'écran
+const showSnd = () => { sndBtn.classList.toggle('coupe', save.muted); sndBtn.setAttribute('aria-pressed', String(!save.muted)); sndBtn.title = save.muted ? 'Son coupé' : 'Son'; };
+showSnd();
+sndBtn.onclick = () => { save.muted = !save.muted; showSnd(); persist(); if (!save.muted) note(12); };
 btn('help').onclick = () => { $('intro').classList.remove('hide', 'titre'); $('playDaily').textContent = etat.G && !etat.over ? 'Reprendre' : 'Jouer l\'île du jour'; etat.mode = 'help'; renderDailyInfo(); };
 btn('playDaily').onclick = () => { ac(); if (etat.mode === 'help' && etat.G && !etat.over) { $('intro').classList.add('hide'); etat.mode = null; return; } start(dailySpec()); };
 btn('playRandom').onclick = () => { ac(); start(randomSpec()); };
@@ -76,7 +79,7 @@ btn('playArchipel').onclick = () => { ac(); openArchipel('intro'); };
 btn('archiBack').onclick = () => { $('archi').classList.add('hide'); $(archiFrom).classList.remove('hide'); };
 // revoir le tutoriel : sur la partie en cours si l'accueil a été rouvert, sinon sur l'île du jour
 btn('tutoAgain').onclick = () => {
-  ac(); save.tuto = false;
+  ac(); save.tuto = false; guideEvent('revoir');
   if (etat.mode === 'help' && etat.G && !etat.over) { $('intro').classList.add('hide'); etat.mode = null; showTuto(); } else start(dailySpec());
 };
 btn('newIsland').onclick = () => start(randomSpec());
