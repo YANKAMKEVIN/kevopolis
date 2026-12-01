@@ -35,7 +35,19 @@ Seules les cases qui se touchent par un côté sont voisines. Les bois déjà pr
 - Aperçu des points gagnés ou perdus avant de poser un bâtiment.
 - Annuler un coup, changer sa main (coûte une heure, deux fois par partie).
 - Score sur trois étoiles (40, 54, 66 pour les îles classiques) et record gardé par île.
-- Écran de fin : barre des étoiles, habitants par bâtiment, vœux, meilleur coup, record, semaine de l'île du jour, île suivante.
+- Écran de fin : un titre de victoire qui change à chaque partie (huit titres), une phrase qui nomme la performance,
+  barre des étoiles, habitants par bâtiment, vœux, meilleur coup, record, semaine de l'île du jour, île suivante.
+  Les éléments arrivent en file, un toutes les 300 ms (d'un coup en mouvements réduits), et la prochaine récompense
+  (étoile suivante, île ouverte, île du lendemain) en dernier. Sans étoile, l'écran dit pourquoi en une phrase
+  et « Rejouer cette île » relance en un toucher.
+- Couleurs : une seule couleur d'action (l'encre du bouton principal), textes à 4,5:1 au moins, jamais d'information
+  portée par la couleur seule (gains et pertes signés, vœux cochés, étoiles manquantes creuses, son coupé barré).
+- **Accueil à un seul gros bouton** : au lancement, le tableau de l'île, le titre et « Jouer l'île du jour » sous le pouce
+  (320 × 60 px, centré à 75,5 % de la hauteur) ; l'archipel, l'île au hasard et « Revoir le tutoriel » restent discrets.
+  Les règles ne s'affichent plus qu'en partie, derrière « ? ». Un toucher, et l'on joue.
+- **Premier geste guidé** : à la toute première partie, une main fantôme montre la carte à choisir, puis la case où la poser
+  (« Touche encore pour construire ») ; la cible reste éclairée, le reste s'assombrit, et l'on touche à travers la main.
+  Elle s'efface au premier bâtiment posé et ne revient plus (`guide` dans la sauvegarde) ; « Passer » l'efface aussi.
 - **Tutoriel de première partie** : quatre bulles courtes (la main, construire, l'heure, les vœux) qui avancent
   quand on joue ; « Passer » ou Échap à tout moment, au clavier comme au doigt. « Revoir le tutoriel » sur l'accueil.
 - **Partager l'image** : une carte 1080×1350 avec la ville qui brille à minuit, le score et les étoiles ; le partage
@@ -80,7 +92,7 @@ npm start          # puis ouvrir http://localhost:8000
 
 ## Technique
 
-Version 1.7.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
+Version 1.8.0 (affichée sur l'accueil). Pas d'étape de compilation : le navigateur charge `src/main.js`.
 Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` + JSDoc, `noImplicitAny`,
 `noUnusedParameters`…, `npm run types`) ; les types partagés sont dans `src/types.js`.
 
@@ -93,6 +105,9 @@ Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` +
 | `src/game.js` | Déroulé d'une partie : poser, nouvelle main, annuler, minuit, meilleur coup. Sans DOM. |
 | `src/stats.js` | Bilan de l'écran de fin. Sans DOM. |
 | `src/tutosteps.js`, `src/tuto.js` | Étapes du tutoriel (sans DOM) et sa bulle. |
+| `src/guide.js`, `src/guidage.js` | Premier geste guidé : quoi montrer selon l'état (sans DOM), puis la main fantôme et le voile. |
+| `src/praise.js` | Mots de l'écran de fin : titres de victoire, phrase de performance, échec expliqué, récompense. Sans DOM. |
+| `src/palette.js` | Couleurs qui portent un sens (gain, perte, neutre, action), reprises en jetons dans `style.css`. Sans DOM. |
 | `src/sharecard.js`, `src/share.js` | Carte de partage : cadrage, dessin, nom de fichier, partage ou téléchargement (sans DOM), puis branchement sur l'écran. |
 | `src/save.js` | Sauvegarde versionnée et migrations. |
 | `src/state.js`, `src/types.js` | État partagé, types. |
@@ -149,10 +164,10 @@ open ios/App/App.xcodeproj
 
 ## Sauvegarde
 
-Clé `kevopolis.sauvegarde` dans le navigateur, version 3 :
-`{ version, muted, best: { île: habitants }, days: { AAAA-MM-JJ: habitants }, games, tuto }` (400 îles et 120 jours au plus).
+Clé `kevopolis.sauvegarde` dans le navigateur, version 4 :
+`{ version, muted, best: { île: habitants }, days: { AAAA-MM-JJ: habitants }, games, tuto, guide }` (400 îles et 120 jours au plus).
 Tout changement de format incrémente `SAVE_VERSION` et ajoute une étape à `MIGRATIONS` (la v1 → v2 retrouve
-les jours joués dans les records de l'île du jour ; la v2 → v3 marque le tutoriel comme vu pour qui a déjà joué ;
+les jours joués dans les records de l'île du jour ; la v2 → v3 marque le tutoriel comme vu pour qui a déjà joué ; la v3 → v4 ajoute `guide`, déjà vrai pour qui a vu le tutoriel ;
 l'original est gardé sous `kevopolis.sauvegarde.v<N>`).
 Une sauvegarde abîmée ou d'une version plus récente est mise de côté sous `kevopolis.sauvegarde.abimee`, jamais écrasée.
 L'ancien format (`kevo-mute` et `kevo-best-<île>`) est repris automatiquement une fois, puis effacé.
@@ -162,18 +177,24 @@ L'ancien format (`kevo-mute` et `kevo-best-<île>`) est repris automatiquement u
 ```bash
 npm ci
 npx playwright install chromium
-npm test            # types + unitaires + fumée + partie complète + manette + performance ; captures dans test-results/
+npm test            # types + unitaires + fumée + partie complète + manette + grille + performance ; captures dans test-results/
 ```
 
-- `npm run unit` (154 tests) : score de chaque bâtiment et ses cas limites (bords, lagon, diagonales, bois), les 14 vœux
+- `npm run unit` (182 tests) : score de chaque bâtiment et ses cas limites (bords, lagon, diagonales, bois), les 14 vœux
   au seuil et juste en dessous, chaque forme d'île (taille, d'un seul tenant, bois, sac), l'île d'origine inchangée,
   les 12 îles de l'archipel (valides, jouables, calibrées, ouverture), l'île du jour (date locale, série, semaine),
   la partie (poser, nouvelle main, annuler, minuit, meilleur coup), le bilan de fin, le tutoriel (enchaînement des étapes), le curseur clavier (flèches, mer sautée, annonces), la manette (boutons, stick et zone morte, un appui = une action, répétition de la croix),
-  la carte de partage (cadrage, nom de fichier, partage ou téléchargement, contenu), les visuels, la sauvegarde (v1 → v2 → v3, abîmée,
+  la carte de partage (cadrage, nom de fichier, partage ou téléchargement, contenu), les visuels, le premier geste guidé (carte puis case, second toucher),
+  les mots de l'écran de fin (titres, performance, échec, récompense, file), la palette (jetons, contrastes, daltonisme : ΔE ≥ 10 entre gain, perte et neutre
+  en protanopie, deutéranopie et tritanopie, `tests/support/vision.mjs`), la sauvegarde (v1 → v2 → v3 → v4, abîmée,
   trop récente, stockage plein ou bloqué, 300 textes au hasard), et des garde-fous de structure (fichiers < 400 lignes).
 - `npm run smoke` : le jeu joue tout seul sur ordinateur, iPhone SE et Pixel 7 couché ; échoue sur toute erreur console, un bouton hors écran, une page qui déborde ou une chute d'images/s.
 - `npm run partie` (83 vérifications) : police embarquée et aucune requête hors du jeu ; l'île du jour jouée jusqu'à minuit en vrais clics (tutoriel ouvert), écran de fin complet, image du score téléchargée (PNG 1080×1350, ville dessinée), record et son retrouvés après rechargement, archipel peint puis une île et l'île suivante, boucle arrêtée onglet caché, ancien format, sauvegarde abîmée ; le tutoriel au clavier seul (Entrée, touches 1-3, Échap, « Revoir le tutoriel ») ; puis sur iPhone SE : tutoriel passé au doigt, archipel, partie au doigt, partage natif de l'image et partage annulé, cibles d'au moins 44 px ; une partie entière au clavier seul (focus dans les panneaux, panneaux cachés jamais atteints, Échap, curseur aux flèches, écran de fin), clic droit sans effet, son en veille onglet caché, mouvements réduits.
 - `npm run manette` (30 vérifications) : une partie entière à la manette seule (fausse manette standard : accueil, archipel, tutoriel, LB/RB, croix et stick, A, X tenu, Y, Start, écran de fin), R / Z / Ctrl+Z maintenus qui n'agissent qu'une fois, et sur cinq tailles de téléphone (320×568 à 667×375) aucun bouton de la partie recouvert, « Annuler » qui répond au doigt.
+- `npm run grille` (86 vérifications) : la grille « top 10 mobile » mesurée au doigt sur 412 × 915 et 360 × 640 : taille et place du bouton
+  principal, un seul bouton à la couleur d'action, un toucher avant de jouer, premier geste en moins de 10 s, main fantôme touchée à travers
+  puis disparue pour de bon, aucun toucher sans effet, contraste réel de chaque texte (alpha composé, `tests/support/lisibilite.mjs`),
+  cibles d'au moins 44 px, écran de fin en file, titres qui changent, échec relancé en un toucher, mouvements réduits.
 - `npm run perf` : ville finie la nuit, mémoire créée par image (seuil 30 Ko, ~18 Ko mesurés, ~75 Ko avant la passe 3), temps de dessin d'une image (ordinateur, téléphone ralenti ×4) et images/s sur téléphone ralenti.
 - Ports des serveurs de test tirés entre 5200 et 5999, serveur lancé par chaque test (`tests/serveur.mjs`), jamais réutilisé ; chaque test vérifie que la page servie est bien Kevopolis avant de commencer.
 
@@ -182,6 +203,7 @@ La CI GitHub (`.github/workflows/tests.yml`) lance tout sur chaque PR et bloque 
 ## À décider par Kevin
 
 - **Tutoriel** : aujourd'hui il s'ouvre à la toute première partie, quel que soit le mode (île du jour, archipel, île au hasard). Le garder ainsi, ou seulement sur l'île du jour ?
-- **Taille de l'île sur les petits téléphones** : sur un écran de 320 px (iPhone SE de première génération), l'île fait environ 220 px de large (cases d'environ 31 px, qu'on touche deux fois pour poser). Faut-il agrandir l'île (en réduisant le panneau des vœux ou les cartes), ou cela convient-il ?
+- **Taille de l'île sur les petits téléphones** : sur un écran de 320 px (iPhone SE de première génération), l'île fait environ 220 px de large (cases d'environ 31 px, qu'on touche deux fois pour poser). Sur 360 × 640, une case fait 67 × 34 px et sur 412 × 915, 77 × 39 px : la hauteur du losange reste sous les 44 px de la grille, compensée par l'aperçu au premier toucher. Faut-il agrandir l'île (en réduisant le panneau des vœux ou les cartes), ou cela convient-il ?
 - **Tableau de l'archipel** : l'archipel utilise un fond tiré du tableau existant ; un vrai tableau dédié reste à peindre.
+- **Nom public et icône** (grille top 10, points 1 à 3) : « Kevopolis » garde la marque dans le nom ; un nom qui dit le geste ou l'objet, une icône sans texte et la fiche store restent à choisir.
 - **Bulle du tutoriel sur téléphone** : elle se place en haut de l'écran et recouvre l'horloge et les boutons ↶ ♪ ? le temps du tutoriel (« Passer » les libère). Choix de mise en page de la 1.3, à confirmer.
