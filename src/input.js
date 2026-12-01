@@ -8,6 +8,7 @@ import { cards, renderHand } from './ui.js';
 import { place, reroll, undo } from './game.js';
 import { ac } from './audio.js';
 import { tutoEvent } from './tuto.js';
+import { guideEvent, majGuide } from './guidage.js';
 import { openPanel } from './panels.js';
 import { STEP, describe, moveCursor } from './cursor.js';
 
@@ -27,11 +28,12 @@ cv.addEventListener('pointerdown', e => {
   ac(); const i = pick(e.clientX, e.clientY); etat.kbd = false;
   if (e.pointerType === 'mouse') { place(i); return; }
   if (i >= 0 && i === etat.lastTouchCell && etat.hover === i) { place(i); etat.lastTouchCell = -1; } else { etat.hover = i; etat.lastTouchCell = i; }
+  majGuide();
 });
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cards.forEach((b, k) => b.addEventListener('click', () => {
   ac(); if (!etat.hand[k]) return;
-  etat.sel = k; renderHand(); etat.lastTouchCell = -1; tutoEvent('carte');
+  etat.sel = k; renderHand(); etat.lastTouchCell = -1; tutoEvent('carte'); guideEvent('carte');
   if (etat.kbd && etat.hover >= 0) announce(describe(etat.G, etat.hover, etat.hand[etat.sel]));
 }));
 // le plateau reçoit le focus au clavier (Tab, retour d'un panneau) : le curseur apparaît tout de suite
@@ -69,7 +71,7 @@ addEventListener('keydown', e => {
     if (etat.hover >= 0) announce(describe(etat.G, etat.hover, etat.hand[etat.sel]));
   } else if ((e.key === 'Enter' || e.key === ' ') && onBoard && etat.kbd && !etat.over) { e.preventDefault(); if (once) placeAtCursor(); }
   else if (['1', '2', '3'].includes(e.key) && etat.hand[+e.key - 1]) {
-    etat.sel = +e.key - 1; renderHand(); tutoEvent('carte');
+    etat.sel = +e.key - 1; renderHand(); tutoEvent('carte'); guideEvent('carte');
     if (etat.kbd && etat.hover >= 0) announce(describe(etat.G, etat.hover, etat.hand[etat.sel]));
   }
   else if ((e.key === 'r' || e.key === 'R') && once) reroll();

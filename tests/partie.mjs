@@ -235,7 +235,7 @@ try {
   check(await page.locator('#endWeek span').count() === 7 && await page.locator('#endWeek').isVisible(), 'écran de fin : la semaine de l\'île du jour');
   check(/\d+ habitant|trois étoiles/i.test(await page.locator('#endNext').innerText()), 'écran de fin : ce qui manque pour l\'étoile suivante');
   let d = await save();
-  check(d?.version === 3 && d.best?.[seed] === score && d.days?.[seed.slice(5)] === score, 'record de l\'île et jour joué sauvegardés, version 3');
+  check(d?.version === 4 && d.best?.[seed] === score && d.days?.[seed.slice(5)] === score, 'record de l\'île et jour joué sauvegardés, version 4');
   check(d?.tuto === true && !(await page.locator('#tuto').isVisible()), 'partie finie le tutoriel ouvert : il se ferme et est retenu comme vu');
   await partageTelechargement(page);
 
@@ -243,7 +243,8 @@ try {
   await page.click('#snd');
   check((await save())?.muted === true, 'son coupé sauvegardé');
   await page.reload();
-  check(await page.evaluate(() => getComputedStyle(document.getElementById('snd')).opacity) === '0.4', 'après rechargement : son toujours coupé');
+  // (1.8 : le son coupé se lit à la note barrée et à aria-pressed, plus à une simple baisse d'opacité)
+  check(await page.evaluate(() => { const b = document.getElementById('snd'); return b.classList.contains('coupe') && b.getAttribute('aria-pressed') === 'false' && getComputedStyle(b, '::after').content !== 'none'; }), 'après rechargement : son toujours coupé (note barrée)');
   await page.click('#playDaily');
   await play(page, false);
   await page.waitForSelector('#end:not(.hide)', { timeout: 6000 });

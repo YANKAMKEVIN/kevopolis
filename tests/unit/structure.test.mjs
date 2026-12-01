@@ -17,7 +17,7 @@ test('chaque fichier source est vérifié par TypeScript (// @ts-check)', () => 
 });
 
 test('règles, île, archipel, jour, partie, bilan, tutoriel, carte de partage curseur clavier et bouton retour : aucun accès au DOM au chargement', () => {
-  for (const name of ['rules.js', 'island.js', 'archipel.js', 'daily.js', 'game.js', 'stats.js', 'state.js', 'types.js', 'tutosteps.js', 'sharecard.js', 'cursor.js', 'retour.js', 'manette.js']) {
+  for (const name of ['rules.js', 'island.js', 'archipel.js', 'daily.js', 'game.js', 'stats.js', 'state.js', 'types.js', 'tutosteps.js', 'sharecard.js', 'cursor.js', 'retour.js', 'manette.js', 'guide.js', 'praise.js', 'palette.js']) {
     const src = readFileSync(join(SRC, name), 'utf8');
     assert.ok(!/\bdocument\.|\bwindow\./.test(src), name);
   }

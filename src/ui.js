@@ -9,6 +9,8 @@ import { icon } from './render/icons.js';
 import { $, btn, esc } from './util.js';
 import { ac, chime, sfx } from './audio.js';
 import { tutoEvent, endTuto } from './tuto.js';
+import { guideEvent, majGuide } from './guidage.js';
+import { couleurEffet } from './palette.js';
 
 /** Les trois cartes de la main. */
 export const cards = /** @type {HTMLButtonElement[]} */ ([...document.querySelectorAll('.card')]);
@@ -47,17 +49,17 @@ export const endHook = { show() {} };
 // liaisons appelées par le déroulé (game.js), qui ne touche jamais au DOM
 Object.assign(hooks, {
   /** @param {string} lbl */
-  newGame(lbl) { $('islandName').textContent = lbl; etat.hover = -1; etat.kbd = false; $('annonce').textContent = ''; fit(); renderGoals(); renderHand(); updateHud(); etat.dispHour = START; fx.length = 0; },
+  newGame(lbl) { $('islandName').textContent = lbl; etat.hover = -1; etat.kbd = false; $('annonce').textContent = ''; fit(); renderGoals(); renderHand(); updateHud(); etat.dispHour = START; fx.length = 0; guideEvent('nouvelle'); },
   /** @param {number} i @param {number} d @param {string[]} fresh */
   placed(i, d, fresh) {
-    floatText(i, (d >= 0 ? '+' : '−') + Math.abs(d), d > 0 ? '#3aa76d' : d < 0 ? '#d9534f' : '#6b7280');
+    floatText(i, (d >= 0 ? '+' : '−') + Math.abs(d), couleurEffet(d));
     sfx(d);
     for (const k of fresh) { toast('Vœu réalisé : ' + goal(k).txt + ' · +5'); chime(); }
     renderGoals(); renderHand(); updateHud(); etat.hover = -1;
-    tutoEvent('pose');
+    tutoEvent('pose'); guideEvent('pose');
   },
-  rerolled() { sfx(0); renderHand(); updateHud(); },
-  changed() { renderGoals(); renderHand(); updateHud(); },
+  rerolled() { sfx(0); renderHand(); updateHud(); majGuide(); },
+  changed() { renderGoals(); renderHand(); updateHud(); majGuide(); },
   // si une autre partie est lancée pendant la nuit qui tombe, l'écran de fin de l'ancienne ne s'affiche pas
-  ended() { renderHand(); endTuto(); const r = etat.rev; setTimeout(() => { if (etat.rev === r) endHook.show(); }, 2600); },
+  ended() { renderHand(); endTuto(); majGuide(); const r = etat.rev; setTimeout(() => { if (etat.rev === r) endHook.show(); }, 2600); },
 });
