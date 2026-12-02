@@ -117,10 +117,16 @@ async function parcours(browser, w, h) {
   check((await page.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY))?.guide === true, `${tag} : premier geste retenu dans la sauvegarde (version 4)`);
 
   // --- en partie : contrastes et cibles (bulle du tutoriel ouverte) ---
+  // on mesure un écran posé : un bandeau en plein fondu (« Vœu réalisé ») n'a pas encore sa couleur finale
+  await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'), null, { timeout: 3000 }).catch(() => {});
   mal = await illisibles(page, 'body');
   check(mal.length === 0, `${tag} : en partie, tous les textes à 4,5:1 au moins${mal.length ? ' (' + mal.join(' ; ') + ')' : ''}`);
   mini = await page.evaluate(petitesCibles);
   check(mini.length === 0, `${tag} : en partie, cibles d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
+  // --- au doigt, la bulle du tutoriel ne parle jamais du clavier ---
+  const bulle = (await page.locator('#tuto').isVisible()) ? await page.locator('#tutoTxt').innerText() : '';
+  check(bulle !== '' && !/clavier|Entrée|\(Z\)|1, 2, 3/i.test(bulle), `${tag} : bulle du tutoriel sans touche du clavier (« ${bulle} »)`);
+
   const geo = await page.evaluate(() => __kevo.geo);
   console.log(`      ${tag} : case du plateau ${geo.TW.toFixed(0)} × ${geo.TH.toFixed(0)} px (losange ; posée en deux touchers, le premier montre l'aperçu)`);
 

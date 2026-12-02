@@ -2,7 +2,7 @@
 /** Tutoriel de première partie : une bulle non bloquante au-dessus de la main de cartes.
  * Elle se passe à tout moment (bouton « Passer » ou Échap), s'utilise au clavier et au doigt,
  * et n'apparaît qu'une fois (save.tuto). « Revoir le tutoriel » sur l'accueil la relance. */
-import { STEPS, advance, counter, nextLabel } from './tutosteps.js';
+import { STEPS, advance, counter, nextLabel, texte } from './tutosteps.js';
 import { save, persist } from './save.js';
 import { $, btn } from './util.js';
 import { openPanel } from './panels.js';
@@ -10,6 +10,8 @@ import { guideEvent } from './guidage.js';
 
 /** Étape en cours, -1 quand la bulle est fermée. */
 let step = -1;
+/** Souris et clavier (ordinateur) : les touches s'affichent ; au doigt, jamais. */
+const CLAVIER = typeof matchMedia === 'function' ? matchMedia('(hover: hover) and (pointer: fine)') : null;
 
 const box = $('tuto');
 /** @returns {boolean} */
@@ -25,7 +27,7 @@ function render() {
   const s = STEPS[step];
   $('tutoCount').textContent = counter(step);
   $('tutoTitre').textContent = s.titre;
-  $('tutoTxt').textContent = s.txt;
+  $('tutoTxt').textContent = texte(s, !!CLAVIER?.matches);
   btn('tutoNext').textContent = nextLabel(step);
   box.dataset.step = s.id;
   box.classList.remove('hide');

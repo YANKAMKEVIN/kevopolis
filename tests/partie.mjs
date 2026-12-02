@@ -83,6 +83,9 @@ async function tutorielClavier(browser) {
   check(await step() === 'poser' && await page.evaluate(() => __kevo.hand[1] !== null), 'tutoriel : la touche 2 choisit une carte et passe à « Construire »');
   // pose au clavier : une flèche amène le curseur sur l'île, Entrée construit
   await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowLeft');
+  // l'île du jour change chaque jour : si la case sous le curseur est prise (bois, eau…), on avance jusqu'à une case libre
+  const libre = async () => / : case libre, /.test(await page.locator('#annonce').innerText());
+  for (let k = 0; k < 49 && !(await libre()); k++) await page.keyboard.press(k % 7 === 6 ? 'ArrowDown' : 'ArrowRight');
   check(await page.evaluate(() => document.activeElement?.id) === 'c' && /^[A-G][1-7] : case libre, .+ Entrée pour construire\.$/.test(await page.locator('#annonce').innerText()),
     `tutoriel : les flèches donnent le focus au plateau et annoncent la case (« ${await page.locator('#annonce').innerText()} »)`);
   await page.keyboard.press('Enter'); await sleep(200);
