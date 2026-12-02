@@ -54,3 +54,12 @@ test('une partie complète jouée en suivant le tutoriel le termine en deux acti
   s = advance(s, 'suivant'); s = advance(s, 'suivant');
   assert.equal(s, STEPS.length);
 });
+
+test('au doigt, aucune touche du clavier dans les bulles ; au clavier, les touches s\'ajoutent', async () => {
+  const { texte } = await import('../../src/tutosteps.js');
+  const TOUCHES = /clavier|Entrée|Échap|\(Z\)|\b1, 2, 3\b|flèches/i;
+  for (const s of STEPS) assert.doesNotMatch(texte(s, false), TOUCHES, s.id);
+  assert.match(texte(STEPS[0], true), /1, 2, 3/);
+  assert.match(texte(STEPS[1], true), /Entrée/);
+  assert.equal(texte(STEPS[3], true), STEPS[3].txt, 'une étape sans touche ne change pas');
+});
