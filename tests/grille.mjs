@@ -73,6 +73,32 @@ async function parcours(browser, w, h) {
   check(mal.length === 0, `${tag} : accueil, tous les textes à 4,5:1 au moins${mal.length ? ' (' + mal.join(' ; ') + ')' : ''}`);
   let mini = await page.evaluate(petitesCibles);
   check(mini.length === 0, `${tag} : accueil, cibles d'au moins 44 × 44 px${mini.length ? ' (' + mini.join(', ') + ')' : ''}`);
+  // --- habillage « carte postale » : timbre dentelé, cachet du jour, lettrage, rien ne se chevauche ---
+  // le cachet arrive en se posant (une fois) : on mesure quand il est posé
+  await page.waitForFunction(() => document.querySelector('#intro .obliteration').getAnimations().every(a => a.playState === 'finished'), null, { timeout: 5000 });
+  const hab = await page.evaluate(async () => {
+    await document.fonts.ready;
+    const r = s => document.querySelector(s).getBoundingClientRect(), cs = (s, p) => getComputedStyle(document.querySelector(s), p);
+    const dans = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+    const croise = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    const carton = (() => { const p = document.querySelector('#intro .panel'), c = getComputedStyle(p, '::before'), b = p.getBoundingClientRect(); const left = parseFloat(c.left), top = parseFloat(c.top), w = parseFloat(c.width), h = parseFloat(c.height); return { left: b.left + left, top: b.top + top, right: b.left + left + w, bottom: b.top + top + h }; })();
+    // la signature « Bons baisers » n'apparaît que s'il y a la place : quand elle est là, elle tient aussi sur le carton
+    const sig = getComputedStyle(document.querySelector('#intro .signature')).display !== 'none';
+    const blocs = ['#intro .tete h2', '#intro .lead', ...(sig ? ['#intro .signature'] : []), '#dailyInfo', '#playDaily', '#playArchipel', '#playRandom', '#intro .ver'].map(r);
+    // le cachet est penché : on mesure son cercle (le rectangle englobant d'un canvas tourné dépasse dans les coins vides)
+    const rond = (() => { const e = document.getElementById('cachetJour'), b = e.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2, q = e.offsetWidth / 2; return { left: x - q, right: x + q, top: y - q, bottom: y + q }; })();
+    const pix = document.getElementById('cachetJour').getContext('2d').getImageData(0, 0, 192, 192).data; let encre = 0; for (let k = 3; k < pix.length; k += 4) if (pix[k] > 40) encre++;
+    return { titre: cs('#intro h2').fontFamily, serif: document.fonts.check("400 20px 'DM Serif Display'"), plume: document.fonts.check('700 20px Caveat') && /Caveat/.test(cs('#intro .lead').fontFamily),
+      verbe: document.getElementById('playDaily').textContent, rayon: cs('#playDaily').borderRadius, dents: (cs('#playDaily').backgroundImage.match(/radial-gradient/g) || []).length,
+      label: document.getElementById('cachetJour').getAttribute('aria-label'), encre, houle: cs('.flamme', '::before').animationName,
+      dedans: blocs.every(b => dans(b, carton)), libres: blocs.every((a, i) => blocs.every((b, j) => i >= j || !croise(a, b))), cachetLibre: ![rond, document.querySelector('#intro .flamme').getBoundingClientRect()].some(o => croise(o, (() => { const g = document.createRange(); g.selectNodeContents(document.querySelector('#intro .tete h2')); return g.getBoundingClientRect(); })())) && dans(rond, carton) };
+  });
+  check(/DM Serif Display/.test(hab.titre) && hab.serif && hab.plume, `${tag} : titre en DM Serif Display, message à la plume (Caveat), polices embarquées chargées`);
+  check(hab.verbe === 'Affranchir l\'île du jour' && hab.rayon === '0px' && hab.dents === 4, `${tag} : le bouton principal est un timbre dentelé « ${hab.verbe} » (4 bords de dents, aucun arrondi)`);
+  const auj = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+  check(hab.label === `Cachet de la poste de Kevopolis, ${auj}` && hab.encre > 2000, `${tag} : cachet rond dessiné à la date du jour (« ${hab.label} », ${hab.encre} px d'encre)`);
+  check(hab.houle === 'houle', `${tag} : mouvement signature, la flamme du cachet ondule (${hab.houle})`);
+  check(hab.dedans && hab.libres && hab.cachetLibre, `${tag} : tout tient sur le carton du verso, sans chevauchement (dedans ${hab.dedans}, libres ${hab.libres}, cachet ${hab.cachetLibre})`);
   await page.screenshot({ path: `${OUT}/grille-${w}-1-accueil.png` });
 
   // --- un toucher, et l'on joue : la main montre la carte ---
@@ -195,6 +221,7 @@ async function calme(browser) {
   const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
   const page = await ctx.newPage();
   await page.goto(URL); await page.waitForFunction(() => !!window.__kevo?.G);
+  check(await page.evaluate(() => getComputedStyle(document.querySelector('.flamme'), '::before').animationName === 'none' && getComputedStyle(document.querySelector('#intro .obliteration')).animationName === 'none'), 'mouvements réduits : la flamme du cachet ne bouge pas, le cachet est posé sans élan');
   await page.tap('#playDaily'); await pose(page, 'intro', false);
   check(await page.evaluate(() => !document.getElementById('guide').hidden && getComputedStyle(document.getElementById('guideMain')).animationName === 'none'), 'mouvements réduits : la main est là, immobile');
   // passer le tutoriel efface aussi la main, pour de bon

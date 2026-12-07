@@ -49,12 +49,12 @@ async function manetteSeule(browser) {
   const page = await ctx.newPage(); const errs = []; page.on('pageerror', e => errs.push(String(e)));
   await page.goto(URL); await sleep(500);
   let e = await etat(page);
-  check(e.focus === 'playDaily', `manette : à l'ouverture, le focus est sur « Jouer l'île du jour » (${e.focus})`);
+  check(e.focus === 'playDaily', `manette : à l'ouverture, le focus est sur « Affranchir l'île du jour » (${e.focus})`);
   await appui(page, B.BAS); await appui(page, B.BAS);
   e = await etat(page);
   check(e.focus === 'playRandom', `manette : la croix passe d'un bouton de l'accueil à l'autre (${e.focus})`);
-  const cadre = await page.evaluate(() => getComputedStyle(document.activeElement).outlineStyle);
-  check(cadre === 'solid', `manette : le bouton choisi est cerné (${cadre})`);
+  const cadre = await page.evaluate(() => { const s = getComputedStyle(document.activeElement); return `${s.outlineStyle} ${s.outlineWidth}`; });
+  check(cadre === 'dashed 3px', `manette : le bouton choisi est cerné d'un pointillé « à découper » (${cadre})`);
   await appui(page, B.HAUT); await appui(page, B.A); await sleep(500);
   e = await etat(page);
   check(e.ov === 'archi', `manette : A sur « L'archipel » l'ouvre, le focus entre dans les îles (${e.focus})`);

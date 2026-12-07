@@ -56,12 +56,12 @@ test('les fichiers embarqués sont complets et ne chargent rien depuis Internet'
     assert.ok(existsSync(join(out, 'capacitor.js')), 'pont Capacitor embarqué');
     assert.ok(html.indexOf('capacitor.js') < html.indexOf('src/main.js'), 'pont chargé avant le jeu');
     assert.match(html, /user-scalable=no/, 'pas de zoom au pincement dans l\'appli');
-    for (const f of ['src/natif.js', 'src/retour.js', 'fonts/outfit-latin-wght.woff2', 'art/titre.webp', 'style.css']) assert.ok(existsSync(join(out, f)), f);
+    for (const f of ['src/natif.js', 'src/retour.js', 'fonts/outfit-latin-wght.woff2', 'art/titre.webp', 'style.css', 'carte-postale.css', 'fonts/dm-serif-display-latin-400-normal.woff2', 'fonts/caveat-latin-700-normal.woff2']) assert.ok(existsSync(join(out, f)), f);
   } finally { rmSync(out, { recursive: true, force: true }); }
 });
 
 test('le jeu web lui-même ne dépend plus de Google Fonts', () => {
-  for (const r of [...htmlRefs(read('index.html')), ...cssRefs(read('style.css'))]) assert.doesNotMatch(r, /^(https?:)?\/\//, r);
+  for (const r of [...htmlRefs(read('index.html')), ...cssRefs(read('style.css')), ...cssRefs(read('carte-postale.css'))]) assert.doesNotMatch(r, /^(https?:)?\/\//, r);
 });
 
 test('le contrôle repère une ressource manquante ou en ligne', () => {

@@ -13,6 +13,7 @@ import { ac, note } from './audio.js';
 import { showTuto, endTuto } from './tuto.js';
 import { syncPanels } from './panels.js';
 import { guideEvent } from './guidage.js';
+import { LIBELLE_JOUR } from './poste.js';
 
 /** @typedef {import('./types.js').GameSpec} GameSpec */
 
@@ -72,7 +73,7 @@ const sndBtn = btn('snd');
 const showSnd = () => { sndBtn.classList.toggle('coupe', save.muted); sndBtn.setAttribute('aria-pressed', String(!save.muted)); sndBtn.title = save.muted ? 'Son coupé' : 'Son'; };
 showSnd();
 sndBtn.onclick = () => { save.muted = !save.muted; showSnd(); persist(); if (!save.muted) note(12); };
-btn('help').onclick = () => { $('intro').classList.remove('hide', 'titre'); $('playDaily').textContent = etat.G && !etat.over ? 'Reprendre' : 'Jouer l\'île du jour'; etat.mode = 'help'; renderDailyInfo(); };
+btn('help').onclick = () => { $('intro').classList.remove('hide', 'titre'); $('playDaily').textContent = etat.G && !etat.over ? 'Reprendre' : LIBELLE_JOUR; etat.mode = 'help'; renderDailyInfo(); };
 btn('playDaily').onclick = () => { ac(); if (etat.mode === 'help' && etat.G && !etat.over) { $('intro').classList.add('hide'); etat.mode = null; return; } start(dailySpec()); };
 btn('playRandom').onclick = () => { ac(); start(randomSpec()); };
 btn('playArchipel').onclick = () => { ac(); openArchipel('intro'); };

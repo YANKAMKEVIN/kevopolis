@@ -10,7 +10,7 @@ const jeton = nom => { const m = css.match(new RegExp(`--${nom}:(#[0-9a-fA-F]{6}
 const BLANC = hex('#ffffff'), PAPIER = hex(COULEURS.papier), ENCRE = hex(COULEURS.encre);
 
 test('les jetons de style.css et src/palette.js disent la même chose', () => {
-  for (const [nom, css] of [['encre', 'ink'], ['encre', 'action'], ['papier', 'papier'], ['gain', 'gain'], ['perte', 'perte'], ['neutre', 'neutre'], ['or', 'or'], ['orFonce', 'or-fonce'], ['corailFonce', 'corail-fonce']])
+  for (const [nom, css] of [['encre', 'ink'], ['action', 'action'], ['plume', 'plume'], ['papier', 'papier'], ['gain', 'gain'], ['perte', 'perte'], ['neutre', 'neutre'], ['or', 'or'], ['orFonce', 'or-fonce'], ['corailFonce', 'corail-fonce']])
     assert.equal(jeton(css).toLowerCase(), COULEURS[nom], `${nom} / --${css}`);
 });
 
@@ -20,11 +20,11 @@ test('fond crème et texte encre : ni blanc pur ni noir pur, contraste large', (
 });
 
 test('texte blanc sur les pastilles (gain, perte, neutre, bouton d\'action, pastille du tutoriel) : 4,5:1 au moins', () => {
-  for (const nom of ['gain', 'perte', 'neutre', 'encre', 'corailFonce']) { const r = contrast(BLANC, hex(COULEURS[nom])); assert.ok(r >= 4.5, `${nom} : ${r.toFixed(2)}`); }
+  for (const nom of ['gain', 'perte', 'neutre', 'encre', 'action', 'corailFonce']) { const r = contrast(BLANC, hex(COULEURS[nom])); assert.ok(r >= 4.5, `${nom} : ${r.toFixed(2)}`); }
 });
 
 test('textes colorés sur le crème (gains du bilan, texte secondaire, seuils dorés) : 4,5:1 au moins', () => {
-  for (const nom of ['gain', 'perte', 'neutre', 'orFonce', 'corailFonce']) { const r = contrast(hex(COULEURS[nom]), PAPIER); assert.ok(r >= 4.5, `${nom} : ${r.toFixed(2)}`); }
+  for (const nom of ['gain', 'perte', 'neutre', 'orFonce', 'corailFonce', 'plume']) { const r = contrast(hex(COULEURS[nom]), PAPIER); assert.ok(r >= 4.5, `${nom} : ${r.toFixed(2)}`); }
   // sur les fonds teintés du panneau de fin : case de la semaine (or à 18 %), jour non joué (encre à 5 %), récompense (or à 20 %)
   for (const [fond, a] of [[COULEURS.or, .18], [COULEURS.encre, .05], [COULEURS.or, .2]]) {
     const bg = compose(hex(fond), a, PAPIER);

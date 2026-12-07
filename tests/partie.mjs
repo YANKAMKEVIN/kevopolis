@@ -129,7 +129,7 @@ async function clavierSeul(browser) {
   const errs = []; page.on('pageerror', e => errs.push(String(e)));
   await page.addInitScript(k => localStorage.setItem(k, JSON.stringify({ version: 3, best: {}, days: {}, muted: true, tuto: true })), KEY);
   await page.goto(URL);
-  check((await focusInfo(page)).id === 'playDaily', 'clavier : à l\'ouverture, le focus est sur « Jouer l\'île du jour »');
+  check((await focusInfo(page)).id === 'playDaily', 'clavier : à l\'ouverture, le focus est sur « Affranchir l\'île du jour »');
   let seen = await tabs(page, 12);
   check(seen.size === 1 && seen.has('intro'), `clavier : Tab reste dans l'accueil (${[...seen].join(', ')})`);
   await page.keyboard.press('Shift+Tab'); await page.focus('#playArchipel'); await page.keyboard.press('Enter'); await sleep(200);

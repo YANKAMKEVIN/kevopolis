@@ -3,11 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0b1029">
+<meta name="theme-color" content="#1b2a41">
 <meta name="description" content="Une île. Une journée. Une ville qui s'allume. Petit jeu de construction de ville, île du jour et archipel de douze îles.">
 <title>Kevopolis</title>
 <link rel="preload" href="fonts/outfit-latin-wght.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/dm-serif-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="carte-postale.css">
 </head>
 <body>
 <canvas id="c" tabindex="0" role="application" aria-roledescription="plateau" aria-label="Plateau de l'île : flèches pour choisir une case, Entrée pour construire"></canvas>
@@ -63,19 +65,23 @@
   <p class="guide-txt" id="guideTxt"></p>
 </div>
 
-<!-- Accueil. Au lancement (.titre) : le tableau, un seul gros bouton sous le pouce. Rouvert en partie (« ? ») : les règles. -->
+<!-- Accueil. Au lancement (.titre) : deux cartes postales, le recto peint et le verso ligné avec le cachet du jour
+     et un seul gros bouton, le timbre à coller, sous le pouce. Rouvert en partie (« ? ») : les règles. -->
 <div class="ov titre" id="intro" role="dialog" aria-modal="true" aria-label="Accueil">
   <div class="panel">
+    <div class="recto" aria-hidden="true"></div>
     <div class="tete">
       <h2>Kevopolis</h2>
       <p class="lead">Une île. Une journée. Une ville qui s'allume.</p>
+      <p class="signature" aria-hidden="true">Bons baisers de l'île !</p>
+      <div class="obliteration"><span class="flamme" aria-hidden="true"></span><canvas class="cachet" id="cachetJour" role="img" aria-label="Cachet de la poste de Kevopolis"></canvas></div>
     </div>
     <p class="aide">Chaque bâtiment posé fait avancer l'horloge d'une heure, de 6 h à minuit. À la nuit tombée, seuls les bâtiments heureux restent éclairés.</p>
     <div class="rules aide" id="rules"></div>
     <p class="doux aide">Réalise les trois vœux de l'île pour +5 habitants chacun. Le voisinage compte : seuls les côtés qui se touchent.</p>
     <p class="daily" id="dailyInfo"></p>
     <div class="btns">
-      <button class="btn" id="playDaily">Jouer l'île du jour</button>
+      <button class="btn" id="playDaily">Affranchir l'île du jour</button>
       <button class="btn alt" id="playArchipel">L'archipel</button>
       <button class="btn alt" id="playRandom">Île au hasard</button>
     </div>
@@ -99,6 +105,7 @@
     <!-- Les éléments arrivent en file (300 ms d'écart, src/endscreen.js) ; la prochaine récompense (#endNext) arrive en dernier, placée haut pour rester à l'écran sans défiler. -->
     <p class="sur" id="endSur">Minuit</p>
     <h2 id="endTitle">Minuit</h2>
+    <canvas class="cachet fin" id="cachetFin" role="img" aria-label="Cachet de la poste de Kevopolis"></canvas>
     <div class="big" id="endScore">0</div>
     <div class="doux" id="endDetail"></div>
     <div class="stars" id="endStars" role="img"></div>

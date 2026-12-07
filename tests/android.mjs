@@ -68,6 +68,8 @@ try {
   // Charge la police depuis les fichiers de l'appli (elle n'est lue qu'à son premier usage).
   await page.evaluate(() => document.fonts.load('600 20px Outfit').then(() => document.fonts.ready)).catch(() => {});
   check(await page.evaluate(() => [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Outfit' && f.status === 'loaded')), 'police embarquée chargée (hors ligne)');
+  await page.evaluate(() => document.fonts.load("400 20px 'DM Serif Display'").then(() => document.fonts.ready)).catch(() => {});
+  check(await page.evaluate(() => [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'DM Serif Display' && f.status === 'loaded')), 'police de titre (DM Serif Display) embarquée chargée (hors ligne)');
   check(await page.evaluate(() => window.Capacitor?.isNativePlatform() && document.documentElement.classList.contains('natif')), 'pont natif Capacitor actif');
   check((await sh('logcat -d -s Capacitor/Console:*')).includes(`KEVOPOLIS natif prêt v${VERSION}`), `bouton retour branché (journal : « natif prêt v${VERSION} »)`);
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), 'portrait : aucun débordement horizontal');

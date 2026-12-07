@@ -40,9 +40,10 @@ Seules les cases qui se touchent par un côté sont voisines. Les bois déjà pr
   Les éléments arrivent en file, un toutes les 300 ms (d'un coup en mouvements réduits), et la prochaine récompense
   (étoile suivante, île ouverte, île du lendemain) en dernier. Sans étoile, l'écran dit pourquoi en une phrase
   et « Rejouer cette île » relance en un toucher.
-- Couleurs : une seule couleur d'action (l'encre du bouton principal), textes à 4,5:1 au moins, jamais d'information
+- Couleurs : une seule couleur d'action (le vert lagon du timbre, bouton principal), textes à 4,5:1 au moins, jamais d'information
   portée par la couleur seule (gains et pertes signés, vœux cochés, étoiles manquantes creuses, son coupé barré).
-- **Accueil à un seul gros bouton** : au lancement, le tableau de l'île, le titre et « Jouer l'île du jour » sous le pouce
+- **Accueil à un seul gros bouton** : au lancement, deux cartes postales (le tableau de l'île au recto, le verso ligné
+  avec le titre et le cachet du jour) et le timbre « Affranchir l'île du jour » sous le pouce
   (320 × 60 px, centré à 75,5 % de la hauteur) ; l'archipel, l'île au hasard et « Revoir le tutoriel » restent discrets.
   Les règles ne s'affichent plus qu'en partie, derrière « ? ». Un toucher, et l'on joue.
 - **Premier geste guidé** : à la toute première partie, une main fantôme montre la carte à choisir, puis la case où la poser
@@ -53,6 +54,24 @@ Seules les cases qui se touchent par un côté sont voisines. Les bois déjà pr
 - **Partager l'image** : une carte 1080×1350 avec la ville qui brille à minuit, le score et les étoiles ; le partage
   du téléphone s'ouvre s'il sait envoyer un fichier, sinon le PNG est téléchargé. « Copier mon score » reste là.
 - Sons doux, que l'on peut couper.
+
+## L'identité : la carte postale du jour
+
+Le menu est un objet du monde du jeu : une carte postale que l'on affranchit, que l'on remplit en construisant l'île,
+et qui est oblitérée à minuit.
+
+| Choix | Dans Kevopolis |
+|---|---|
+| Matière | Carton de carte postale : verso ligné, bords francs, bord blanc du recto peint. Ni pastille arrondie ni verre dépoli. |
+| Lettrage | DM Serif Display (titres), Caveat (ce qui est écrit à la plume), Outfit (l'imprimé). Polices embarquées, licences OFL dans `fonts/`. |
+| Bouton | Le timbre dentelé (action principale) ; les choix secondaires sont des lignes d'adresse écrites à la plume. |
+| Verbe | « Affranchir » à la place de « Jouer » (`src/poste.js`). |
+| Mouvement | La flamme du cachet ondule comme la mer ; le cachet se pose une fois à l'ouverture. Rien ne bouge en mouvements réduits. |
+
+Palette : vert lagon `#2E7D6B`, sable doré `#F3B562`, carton `#F7F2E7`, encre bleu nuit `#1B2A41`.
+En partie, l'heure est le cachet rond de la poste, les vœux sont une étiquette à cases, les cartes de la main de petites
+cartes postales timbrées, le tutoriel un pli « par avion ». L'archipel est une planche de timbres ; l'écran de fin porte
+le cachet « MINUIT » du jour et la prochaine récompense sur une étiquette « par avion ».
 
 ## Raccourcis clavier
 
@@ -108,6 +127,8 @@ Tout le JavaScript est vérifié par TypeScript en mode strict (`// @ts-check` +
 | `src/guide.js`, `src/guidage.js` | Premier geste guidé : quoi montrer selon l'état (sans DOM), puis la main fantôme et le voile. |
 | `src/praise.js` | Mots de l'écran de fin : titres de victoire, phrase de performance, échec expliqué, récompense. Sans DOM. |
 | `src/palette.js` | Couleurs qui portent un sens (gain, perte, neutre, action), reprises en jetons dans `style.css`. Sans DOM. |
+| `src/poste.js`, `src/render/cachet.js`, `src/habillage.js` | Habillage « carte postale » : verbe et mots du cachet daté (sans DOM), dessin du cachet rond, branchement sur l'accueil et l'écran de fin. |
+| `style.css`, `carte-postale.css` | Structure (places, tailles, états), puis habillage (carton, timbres, cachets, écran titre). |
 | `src/sharecard.js`, `src/share.js` | Carte de partage : cadrage, dessin, nom de fichier, partage ou téléchargement (sans DOM), puis branchement sur l'écran. |
 | `src/save.js` | Sauvegarde versionnée et migrations. |
 | `src/state.js`, `src/types.js` | État partagé, types. |
