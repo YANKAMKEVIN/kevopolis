@@ -28,7 +28,8 @@
 /* ---------- la ligne d'adresse : bouton secondaire, écrit à la plume sur une ligne du carton ---------- */
 .btn.alt,.tuto-btns .ib:not(.on){background:none;border-radius:0;border-bottom:1.5px solid rgba(27,42,65,.5);color:var(--plume);font:700 22px/1 var(--main);padding:0 6px;text-align:left}
 .btn.alt:hover,.tuto-btns .ib:not(.on):hover{background:rgba(46,125,107,.1)}
-.ib:focus-visible,.card:focus-visible,.btn:focus-visible,.isle:focus-visible,.lien:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+/* le focus : un pointillé d'encre « à découper » autour de l'objet, lisible sur le carton comme sur la mer */
+.ib:focus-visible,.card:focus-visible,.btn:focus-visible,.isle:focus-visible,.lien:focus-visible,.manette button:focus{outline:3px dashed var(--ink);outline-offset:3px}
 
 /* ---------- le carton : panneaux (règles, archipel, écran de fin) ---------- */
 .ov{background:rgba(27,42,65,.42)}
@@ -159,6 +160,14 @@
  .tools{max-width:96px}
  .card{border-radius:3px}.card b{font-size:15px}
  .card::after{right:5px;top:5px;width:12px;height:15px}
+}
+
+/* téléphone couché, très bas : le cachet de l'heure garde sa place, les trois boutons passent à sa gauche en une rangée
+   (sous lui, ils descendraient jusqu'aux cartes de la main) */
+@media (max-height:360px){
+ .hud>div:last-child{flex-direction:row-reverse;align-items:flex-start;gap:8px}
+ .clock{width:88px;height:88px}.clock .t{font-size:24px}
+ .tools{max-width:none;flex-wrap:nowrap;margin-top:4px}
 }
 
 /* ---------- l'archipel : une planche de timbres ---------- */
