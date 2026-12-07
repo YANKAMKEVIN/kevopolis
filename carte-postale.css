@@ -1,0 +1,191 @@
+/* Habillage « Carte postale du jour ». Le menu est un objet du monde du jeu : une carte postale.
+   MATIÈRE  : carton de carte postale (verso ligné, bords francs), jamais de pastille arrondie ni de verre dépoli.
+   LETTRAGE : DM Serif Display pour les titres, Caveat pour ce qui est « écrit à la main », Outfit pour l'imprimé.
+   BOUTON   : le timbre dentelé (action principale) ; les choix secondaires sont des lignes d'adresse écrites à la plume.
+   VERBE    : « Affranchir » (src/poste.js).
+   MOUVEMENT: la flamme du cachet ondule comme la mer (transform seul) ; rien ne bouge en mouvements réduits.
+   La structure (places, tailles, états) reste dans style.css ; ce fichier est chargé après lui. */
+@font-face{font-family:'DM Serif Display';font-style:normal;font-weight:400;font-display:swap;src:url(fonts/dm-serif-display-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Caveat;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/caveat-latin-700-normal.woff2) format('woff2')}
+:root{--lagon:#2e7d6b;--sable:#f3b562;--blanc-carte:#fffdf8;
+ --titre:'DM Serif Display',Georgia,serif;--main:Caveat,'Segoe Print','Bradley Hand',cursive;
+ /* liseré « par avion » : lagon et sable en biais sur le carton */
+ --avion:repeating-linear-gradient(-45deg,var(--lagon) 0 8px,var(--papier) 8px 13px,var(--sable) 13px 21px,var(--papier) 21px 26px);
+ /* la couleur de ce qui est derrière un timbre : ses dents la laissent voir */
+ --dent:var(--papier);--d:4px}
+
+/* ---------- le timbre dentelé : bouton principal de chaque écran ----------
+   Les dents sont des demi-cercles de la couleur du carton posés sur les quatre bords (aucun masque : le cadre de focus reste entier). */
+.btn:not(.alt),.ib.on,.isle{
+ background-image:radial-gradient(circle at 50% 0,var(--dent) var(--d),transparent calc(var(--d) + .6px)),radial-gradient(circle at 50% 100%,var(--dent) var(--d),transparent calc(var(--d) + .6px)),radial-gradient(circle at 0 50%,var(--dent) var(--d),transparent calc(var(--d) + .6px)),radial-gradient(circle at 100% 50%,var(--dent) var(--d),transparent calc(var(--d) + .6px));
+ background-size:calc(var(--d)*3) calc(var(--d) + 1px),calc(var(--d)*3) calc(var(--d) + 1px),calc(var(--d) + 1px) calc(var(--d)*3),calc(var(--d) + 1px) calc(var(--d)*3);
+ background-position:0 0,0 100%,0 0,100% 0;background-repeat:round no-repeat,round no-repeat,no-repeat round,no-repeat round;border-radius:0}
+.btn:not(.alt),.ib.on{position:relative;background-color:var(--action);color:#fff;font-family:var(--titre);font-weight:400;font-size:19px;letter-spacing:.01em}
+/* le filet intérieur du timbre */
+.btn:not(.alt)::after,.ib.on::after{content:'';position:absolute;inset:calc(var(--d) + 3px);border:1px solid rgba(255,255,255,.55);pointer-events:none}
+.btn:not(.alt):hover,.ib.on:hover{background-color:#276c5c}
+.btn:not(.alt):active,.ib.on:active{transform:translateY(1px)}
+/* ---------- la ligne d'adresse : bouton secondaire, écrit à la plume sur une ligne du carton ---------- */
+.btn.alt,.tuto-btns .ib:not(.on){background:none;border-radius:0;border-bottom:1.5px solid rgba(27,42,65,.5);color:var(--plume);font:700 22px/1 var(--main);padding:0 6px;text-align:left}
+.btn.alt:hover,.tuto-btns .ib:not(.on):hover{background:rgba(46,125,107,.1)}
+.ib:focus-visible,.card:focus-visible,.btn:focus-visible,.isle:focus-visible,.lien:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+
+/* ---------- le carton : panneaux (règles, archipel, écran de fin) ---------- */
+.ov{background:rgba(27,42,65,.42)}
+.panel{background:var(--papier);border-radius:3px;box-shadow:0 30px 80px rgba(5,8,30,.45),inset 0 0 0 1px rgba(27,42,65,.08)}
+.panel h2{font-family:var(--titre);font-weight:400;letter-spacing:0;line-height:1.05}
+.panel .lead{font:700 23px/28px var(--main);color:var(--plume);opacity:1}
+.ov .panel .btns{background:linear-gradient(rgba(247,242,231,0),var(--papier) 30%)}
+.rules{border-top:1px solid var(--line);padding-top:12px}.rules b{font-family:var(--titre);font-weight:400;font-size:16px}
+.daily{font:700 21px/23px var(--main);color:var(--plume)}
+.ver,.lien{color:var(--neutre)}.lien{color:var(--plume)}
+.doux{color:var(--neutre)}
+/* cases à cocher des vœux : carrées, comme sur un formulaire de la poste */
+.goals li i{border-radius:2px;border-color:rgba(27,42,65,.55);width:15px;height:15px}
+
+/* ---------- l'oblitération : cachet rond daté (canvas, src/render/cachet.js) et sa flamme ondulée ---------- */
+.obliteration{position:absolute;right:-8px;top:-2px;display:flex;align-items:center;transform:rotate(-8deg);pointer-events:none}
+.cachet{display:block;width:84px;height:84px;flex:none}
+.flamme{width:62px;height:36px;overflow:hidden;opacity:.5;margin-right:-4px}
+.flamme::before{content:'';display:block;width:calc(100% + 24px);height:100%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='9'%3E%3Cpath d='M0 4.5Q6 .5 12 4.5T24 4.5' fill='none' stroke='%231b2a41' stroke-width='1.4'/%3E%3C/svg%3E") 0 0/24px 9px;animation:houle 2.6s linear infinite}
+@keyframes houle{to{transform:translateX(-24px)}}
+@keyframes tampon{from{opacity:0;transform:rotate(-8deg) scale(1.55)}60%{opacity:1}to{opacity:1;transform:rotate(-8deg) scale(1)}}
+.tete{position:relative}
+#intro:not(.titre) .tete{padding-right:96px;min-height:72px}
+#intro:not(.titre) .flamme,.recto{display:none}
+
+/* ---------- accueil au lancement : deux cartes postales posées sur le bureau ----------
+   Le recto (le tableau peint de l'île, bord blanc) glisse sous le verso ligné : titre, message à la plume, cachet du jour,
+   et le timbre à coller, seul gros bouton, sous le pouce (centré à 75,5 % de la hauteur, 60 px de haut, 240 px de large au moins).
+   Tout est placé dans le repère du panneau plein écran : --cx (axe du verso), --cw (sa largeur), --ct (son haut), --by (le timbre). */
+#intro.titre{display:block;padding:0;background:linear-gradient(rgba(27,42,65,.84),rgba(16,26,44,.95)),url(art/titre.webp) center/cover no-repeat}
+#intro.titre .panel{position:absolute;inset:0;max-width:none;max-height:none;background:none;box-shadow:none;border-radius:0;padding:0;overflow:hidden;
+ --cx:50%;--cw:min(100% - 24px,430px);--by:75.5%;--ct:calc(var(--by) - 236px);--cb:max(6px,calc(100% - var(--by) - 150px));--g:calc(var(--cx) - var(--cw)/2)}
+#intro.titre .aide{display:none}
+#intro.titre .recto{display:block;position:absolute;z-index:0;left:50%;top:max(3%,calc(env(safe-area-inset-top) + 8px));width:min(100% - 46px,520px);height:calc(var(--ct) - 3% + 26px);transform:translateX(-50%) rotate(-2.4deg);
+ border:9px solid var(--blanc-carte);border-radius:2px;background:#f6c1a6 url(art/titre.webp) 50% 88%/auto 128% no-repeat;box-shadow:0 14px 34px rgba(3,6,20,.55)}
+#intro.titre .panel::before{content:'';position:absolute;z-index:1;left:var(--g);width:var(--cw);top:var(--ct);bottom:max(var(--cb),env(safe-area-inset-bottom));border-radius:3px;
+ background:var(--papier);box-shadow:0 18px 44px rgba(3,6,20,.6),inset 0 0 0 1px rgba(27,42,65,.08)}
+#intro.titre .tete,#intro.titre .daily,#intro.titre .ver,#intro.titre .btn{position:absolute;z-index:2}
+/* chaque texte porte la couleur du carton sur lequel il est posé (le carton lui-même est un pseudo-élément) */
+#intro.titre .tete,#intro.titre .daily,#intro.titre .ver,#intro.titre .btn.alt{background-color:var(--papier)}
+#intro.titre .tete{left:calc(var(--g) + 18px);width:calc(var(--cw) - 36px);top:calc(var(--ct) + 12px);text-align:left}
+#intro.titre .tete::before{content:'Carte postale';display:block;font:600 10px/1.2 Outfit,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--neutre);margin-bottom:2px}
+#intro.titre .tete h2{margin:0;font-size:46px}
+/* le message : écrit à la plume sur les lignes du carton */
+#intro.titre .lead{margin:8px 0 0;min-height:56px;background:repeating-linear-gradient(transparent 0 26px,rgba(27,42,65,.2) 26px 27px,transparent 27px 28px)}
+/* la signature, sur la ligne suivante du carton (seulement s'il y a la place : écran haut ou couché) */
+.signature{display:none}
+@media (min-height:701px),(max-height:520px){
+ #intro.titre .signature{display:block;margin:0;padding-right:4px;text-align:right;font:700 21px/28px var(--main);color:var(--plume);
+  background:linear-gradient(transparent 26px,rgba(27,42,65,.2) 26px 27px,transparent 27px)}
+ #intro.titre .signature::before{content:'— '}
+ #intro.titre .lead{min-height:28px}
+}
+#intro.titre .obliteration{animation:tampon .5s cubic-bezier(.2,1.5,.4,1) .3s both}
+#intro.titre .daily{left:calc(var(--g) + 18px);width:calc(var(--cw) - 36px);top:calc(var(--by) - 42px);transform:translateY(-100%);margin:0}
+#intro.titre .btns{position:static;display:block;margin:0;padding:0;background:none}
+#intro.titre #playDaily{left:var(--cx);top:var(--by);transform:translate(-50%,-50%);width:min(320px,calc(var(--cw) - 28px));height:60px;padding:0 14px;--d:5px;
+ font-size:23px;font-weight:700;font-synthesis:none;white-space:nowrap}
+#intro.titre #playDaily:active{transform:translate(-50%,calc(-50% + 1px))}
+#intro.titre .btn.alt{top:calc(var(--by) + 40px);width:min(150px,calc(var(--cw)/2 - 22px));height:44px}
+#intro.titre #playArchipel{left:calc(var(--cx) - 6px - min(150px,var(--cw)/2 - 22px))}
+#intro.titre #playRandom{left:calc(var(--cx) + 6px)}
+#intro.titre .ver{left:var(--cx);bottom:calc(max(var(--cb),env(safe-area-inset-bottom)) + 2px);transform:translateX(-50%);width:max-content;max-width:calc(var(--cw) - 24px);margin:0;font-size:12.5px;line-height:1.2;letter-spacing:.04em}
+#intro.titre .ver .lien{padding:4px 2px;font:700 19px/1 var(--main);letter-spacing:0}
+@media (max-width:350px){#intro.titre #playDaily{font-size:21px;padding:0 8px}}
+/* téléphone étroit : la flamme se raccourcit pour ne pas toucher le titre */
+@media (max-width:400px){#intro.titre .flamme{width:36px}}
+/* petits téléphones : le titre et le message se resserrent */
+@media (max-height:700px){
+ #intro.titre .panel{--ct:calc(var(--by) - 206px)}
+ #intro.titre .tete::before{display:none}
+ #intro.titre .tete h2{font-size:38px}
+ #intro.titre .lead{font-size:20px;line-height:24px;margin-top:4px;min-height:48px;background:repeating-linear-gradient(transparent 0 22px,rgba(27,42,65,.2) 22px 23px,transparent 23px 24px)}
+ #intro.titre .daily{font-size:19px;line-height:20px}
+ .cachet{width:66px;height:66px}.flamme{width:44px;height:27px}
+ /* le message s'écarte du cachet : il passe à la ligne au lieu d'être recouvert */
+ #intro.titre .lead{padding-right:62px}
+}
+/* téléphone couché : le recto à gauche, le verso à droite */
+@media (max-height:520px){
+ #intro.titre .panel{--cx:71%;--cw:min(54%,430px);--ct:3.5%;--cb:6px;--by:60%}
+ #intro.titre .recto{left:4%;top:9%;width:38%;height:78%;transform:rotate(-2.4deg);background-size:cover;background-position:50% 100%}
+ #intro.titre .tete{top:calc(var(--ct) + 8px)}
+ #intro.titre .lead{padding-right:0;min-height:28px}
+ #intro.titre .tete h2{font-size:32px}
+ #intro.titre .daily{top:calc(var(--by) - 34px)}
+ #intro.titre #playDaily{height:54px}
+ #intro.titre .btn.alt{top:calc(var(--by) + 34px)}
+}
+
+/* ---------- en partie : l'étiquette des vœux, le cachet de l'heure, les vignettes ---------- */
+.brand{border-radius:3px;box-shadow:0 8px 22px rgba(10,15,40,.2),inset 0 0 0 1px rgba(27,42,65,.1)}
+.brand h1{font-family:var(--titre);font-weight:400;letter-spacing:0}
+.brand .sub{font:700 19px/1.1 var(--main);color:var(--plume);opacity:1;margin-top:1px;padding-bottom:4px;border-bottom:1px solid rgba(27,42,65,.25)}
+.goals li.ok span{opacity:1;color:var(--neutre)}
+.hud>div:last-child{display:flex;flex-direction:column;align-items:flex-end}
+/* l'heure est le cachet de la poste : rond, double filet, un peu de travers */
+.clock{width:104px;height:104px;border-radius:50%;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:2px solid var(--ink);
+ box-shadow:inset 0 0 0 4px var(--papier),inset 0 0 0 5.5px var(--ink),0 8px 22px rgba(10,15,40,.22);transform:rotate(-5deg)}
+.clock .t{font:400 30px/1 var(--titre);letter-spacing:0}
+.clock .s{font-size:11px;line-height:1.1;opacity:1;margin-top:2px;letter-spacing:.02em}.clock .s b{display:block;font-size:17px;line-height:1.05}
+.tools{max-width:104px}
+.ib{border-radius:3px}
+.tools .ib,.side .ib{background:var(--paper);border:1.5px solid var(--ink);box-shadow:inset 0 0 0 2.5px var(--papier),inset 0 0 0 3.5px rgba(27,42,65,.3),0 6px 16px rgba(10,15,40,.18)}
+.tools .ib:hover,.side .ib:hover{background:var(--blanc-carte)}
+.side .ib small{opacity:1;color:var(--neutre)}
+.side .left{border-radius:3px}
+/* les cartes de la main : de petites cartes postales, timbre en coin */
+.card{position:relative;border-radius:3px;background:var(--papier);box-shadow:0 10px 26px rgba(10,15,40,.22),inset 0 0 0 1px rgba(27,42,65,.12)}
+.card::after{content:'';position:absolute;right:7px;top:7px;width:15px;height:18px;background:var(--lagon);box-shadow:inset 0 0 0 2px var(--papier),inset 0 0 0 3px rgba(255,255,255,.5);outline:1.5px dotted var(--papier);outline-offset:-1px}
+.card:nth-child(2)::after{background:var(--sable)}.card:nth-child(3)::after{background:var(--ink)}
+.card b{font-family:var(--titre);font-weight:400;font-size:17px}
+.card small{opacity:1;color:#3d4657}
+.card.sel{transform:translateY(-10px) rotate(-1.5deg);box-shadow:0 0 0 3px var(--ink),0 18px 40px rgba(10,15,40,.3)}
+.card.empty::after{display:none}
+.toast{border-radius:2px;outline:1px dashed rgba(255,255,255,.7);outline-offset:-4px;padding:11px 18px}
+/* le tutoriel : un pli « par avion », liseré lagon et sable */
+.tuto{background:var(--papier);border-radius:0;border:6px solid var(--lagon);border-image:var(--avion) 6;box-shadow:0 18px 50px rgba(5,8,30,.4);padding:8px 12px 6px}
+.tuto h3{font-family:var(--titre);font-weight:400;font-size:18px}
+.tuto-n{background:none;color:var(--corail-fonce);border:1.5px solid var(--corail-fonce);border-radius:2px;transform:rotate(-4deg);padding:0 6px}
+.tuto-btns .ib:not(.on){text-align:center}
+.tuto-btns .ib.on{font-size:17px}
+.tuto-cible{border-radius:3px}.clock.tuto-cible{border-radius:50%}
+/* la consigne du premier geste : un mot écrit à la main */
+.guide-txt{border-radius:2px;font:700 21px/1.1 var(--main);color:var(--plume);padding:7px 12px 8px;box-shadow:0 8px 24px rgba(5,8,30,.45),inset 0 0 0 1px rgba(27,42,65,.15)}
+@media(max-width:700px){
+ .clock{width:96px;height:96px}.clock .t{font-size:26px}.clock .s b{font-size:16px}
+ .tools{max-width:96px}
+ .card{border-radius:3px}.card b{font-size:15px}
+ .card::after{right:5px;top:5px;width:12px;height:15px}
+}
+
+/* ---------- l'archipel : une planche de timbres ---------- */
+.isle{background-color:var(--blanc-carte);padding:12px 10px 12px;position:relative}
+.isle::after{content:'';position:absolute;inset:7px;border:1px solid rgba(27,42,65,.22);pointer-events:none}
+.isle:hover:not(:disabled){background-color:#fff}
+.isle b{font-family:var(--titre);font-weight:400;font-size:15.5px}
+.isles{gap:12px}
+#archi .lead{font-size:20px;line-height:23px}
+
+/* ---------- écran de fin : la carte est oblitérée à minuit ---------- */
+#end .panel{position:relative}
+.cachet.fin{float:right;width:80px;height:80px;margin:-2px -4px 0 8px;transform:rotate(9deg)}
+.big{font-family:var(--titre);font-weight:400;letter-spacing:0}
+.panel .sur{letter-spacing:.2em;font-size:11px}
+.bar,.bar>i{border-radius:0}.bar{box-shadow:inset 0 0 0 1px rgba(27,42,65,.25)}
+#endMsg{font:700 22px/1.15 var(--main);color:var(--plume)}
+/* la prochaine récompense : une étiquette « par avion » */
+.panel .next{border-radius:0;background:none;box-shadow:none;border:5px solid var(--sable);border-image:var(--avion) 5;padding:7px 12px}
+.week span{border-radius:2px;outline:1px dashed rgba(27,42,65,.3);outline-offset:-3px}
+.break{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 0}
+
+@media(max-width:700px){
+ .ov .panel .btns .btn.alt{font-size:20px}
+ .ov .panel .btns .btn:not(.alt){font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+ .flamme::before,#intro.titre .obliteration{animation:none}
+ .btn:not(.alt):active,.ib.on:active{transform:none}
+}
